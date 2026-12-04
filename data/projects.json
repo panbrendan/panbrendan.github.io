@@ -2,14 +2,14 @@
   {
     "name": "Loomwork",
     "featured": true,
-    "kind": "Puzzle game · iOS",
+    "kind": "Puzzle game · iOS · Android",
     "year": "2026",
     "tagline": "Calm nonograms that weave into cloth.",
     "description": "Nonograms the way they should feel: calm, fair and beautiful. Fill the grid from the number clues to reveal a hidden picture, and every finished picture weaves into a full-colour textile for your Loom gallery. Each puzzle has exactly one solution, and a solver checks that it can be reached by line logic alone, so you never have to guess. No ads, no lives, no nags.",
     "highlights": [
-      "Over 250 original pixel pictures in 16 packs, from 5×5 up to 40×40 showpieces",
-      "Colour packs where each clue is coloured like its run, plus endless generated textiles up to 50×50",
-      "Hints that explain the next deduction in plain words, a daily puzzle with streaks, widgets, and iCloud sync"
+      "Over 350 original pixel pictures, from 5×5 up to 40×40 showpieces, with colour packs, seasonal packs and endless generated textiles up to 50×50",
+      "Three more crafts: Patches (Shikaku), Buttons (Star Battle) and Felt, a 3D picture puzzle carved from a block of wool",
+      "Hints that explain the next deduction in plain words, a daily puzzle with streaks, and the whole app in 27 languages; widgets and iCloud sync on iPhone and iPad"
     ],
     "tags": ["Expo", "React Native", "Skia", "SwiftUI"],
     "icon": "images/projects/icons/loomwork.jpg",
@@ -22,6 +22,7 @@
     ],
     "links": [
       { "label": "App Store", "url": "https://apps.apple.com/us/app/loomwork-nonogram-puzzles/id6822596109" },
+      { "label": "Google Play", "url": "https://play.google.com/store/apps/details?id=com.noctispeak.loomwork" },
       { "label": "Website", "url": "https://noctispeak.com/loomwork/" }
     ]
   },
