@@ -21,7 +21,7 @@
     { col: 8, key: 'weather', label: 'Weather' },
     { col: 10, key: 'security', label: 'Security' },
   ];
-  const QUICK = ['IAD', 'DCA', 'BWI'];
+  const DATA_V = '20261219d';   // bump with the data files so caches pick up new shards
   const DEFAULT_AIRPORT = 'IAD';
 
   let IDX = null;          // index.json
@@ -253,40 +253,60 @@
     sub.replaceChildren();
     const who = state.al ? `On ${airlineName(state.al)} at ${state.a}` : `At ${state.a}`;
     const when = state.m ? ` in ${MONTHS_LONG[state.m - 1]}` : '';
-    if (n < MIN_CELL) {
-      main.textContent = `${who}${when}, there are too few flights to say.`;
-      sub.textContent = `Only ${fmtInt(n)} flights match. Try another month or airline.`;
+    const nat = nationalTotals(state.m);
+    const scope = state.m ? `${MONTHS_LONG[state.m - 1]} departures (${MONTH_YEARS[state.m]})` : `departures from ${IDX.rangeLabel}`;
+    const what = `${fmtInt(n)} ${state.al ? airlineName(state.al) + ' ' : ''}${scope}`;
+    const perDay = n / daysFor(state.m);
+    const dayStr = perDay >= 10 ? `about ${fmtInt(Math.round(perDay))} a day` : perDay >= 1 ? `about ${perDay.toFixed(1)} a day` : `about ${Math.max(1, Math.round(perDay * 7))} a week`;
+    const pill = (p) => { const s = el('span', 'pill', pctStr(p)); const b = binOf(p); s.style.background = `var(--r${b})`; s.style.color = `var(--rt${b})`; return s; };
+    const usLine = `The U.S. average${state.m ? ' for ' + MONTHS_LONG[state.m - 1] : ''} is ${pctStr(nat[1] / nat[0])}.`;
+    const apN = AP.get(state.a) ? AP.get(state.a).n : n;
+    const small = apN < 3000;
+    $('answer').classList.toggle('is-small', small);
+    const kick = $('answer-kicker');
+    kick.hidden = !small;
+    kick.textContent = small ? `Small airport · ${fmtInt(apN)} departures in two years on the airlines that report to DOT` : '';
+
+    // tiles
+    const ok = n >= MIN_CELL;
+    $('k-bad').textContent = ok ? pctStr(tot[1] / n) : '–';
+    $('k-bad-sub').textContent = ok ? `U.S. ${pctStr(nat[1] / nat[0])}` : `Under ${MIN_CELL} flights`;
+    $('k-ot').textContent = ok ? pctStr(tot[3] / n) : '–';
+    $('k-ot-sub').textContent = ok ? `Within 15 min of schedule. U.S. ${pctStr(nat[3] / nat[0])}` : `Under ${MIN_CELL} flights`;
+    $('k-canc').textContent = ok ? cancStr(tot[2] / n) : '–';
+    $('k-canc-sub').textContent = ok ? `U.S. ${cancStr(nat[2] / nat[0])}` : `Under ${MIN_CELL} flights`;
+    $('k-n').textContent = fmtInt(n);
+    $('k-n-sub').textContent = `${state.m ? `${MONTHS_LONG[state.m - 1]} ${MONTH_YEARS[state.m]}` : IDX.rangeLabel}, ${dayStr}`;
+    $('kpis').classList.toggle('is-small', small);
+
+    if (!ok) {
+      main.textContent = `${who}${when}, there are too few flights to say: only ${fmtInt(n)} departure${n === 1 ? '' : 's'}.`;
+      sub.textContent = `This page needs at least ${MIN_CELL} flights before it shows a rate.` +
+        (state.al || state.m ? ' Try all airlines or any month.' : ' The airport may have little scheduled service from the airlines that report to DOT.');
       return;
     }
+    const hours40 = HOUR_ORDER.filter((h) => hours[h][0] >= MIN_CELL);
     const minN = Math.max(MIN_CELL * 2.5, n * 0.02);
     const cand = HOUR_ORDER.filter((h) => hours[h][0] >= minN).map((h) => ({ h, n: hours[h][0], p: hours[h][1] / hours[h][0] }));
-    const pill = (p) => { const s = el('span', 'pill', pctStr(p)); const b = binOf(p); s.style.background = `var(--r${b})`; s.style.color = `var(--rt${b})`; return s; };
     if (cand.length >= 2) {
       const best = cand.reduce((a, b) => (b.p < a.p ? b : a));
       const worst = cand.reduce((a, b) => (b.p > a.p ? b : a));
       if (worst.p - best.p >= 0.03) {
-        main.append(`${who}${when}, a `, el('b', null, hourStr(best.h)), ' departure leaves 30+ min late or is canceled ',
-          pill(best.p), ' of the time; a ', el('b', null, hourStr(worst.h)), ' one, ', pill(worst.p), '.');
+        const art = (h) => (/^(8|11) /.test(hourStr(h)) ? 'an' : 'a');
+        main.append(`${who}${when}, ${art(best.h)} `, el('b', null, hourStr(best.h)), ' departure leaves 30+ min late or is canceled ',
+          pill(best.p), ` of the time; ${art(worst.h)} `, el('b', null, hourStr(worst.h)), ' one, ', pill(worst.p), '.');
       } else {
         main.append(`${who}${when}, the hour makes little difference: flights leave 30+ min late or are canceled about `, pill(tot[1] / n), ' of the time.');
       }
+      sub.textContent = `Across ${what}, ${pctStr(tot[1] / n)} did. ${usLine} Only hours with at least ${fmtInt(Math.ceil(minN))} flights are compared.` +
+        (small ? ' With this few flights, read every number here as rough.' : '');
     } else {
-      main.append(`${who}${when}, flights leave 30+ min late or are canceled `, pill(tot[1] / n), ' of the time.');
+      const k = hours40.length;
+      const lead = k === 0 ? 'no single departure hour has' : k <= 3 ? `only ${k} departure hour${k === 1 ? ' has' : 's have'}` : 'no departure hour has enough';
+      const need = k > 3 ? ` (${fmtInt(Math.ceil(minN))}+) flights to compare times of day` : ` ${MIN_CELL}+ flights`;
+      main.append(`${who}${when}, ${lead}${need}; overall `, pill(tot[1] / n), ` of ${fmtInt(n)} departures left 30+ min late or were canceled.`);
+      sub.textContent = `That is ${what}, ${dayStr}. ${usLine} With this few flights, read every number here as rough.`;
     }
-    const nat = nationalTotals(state.m);
-    const scope = state.m ? `${MONTHS_LONG[state.m - 1]} departures (${MONTH_YEARS[state.m]})` : `departures from ${IDX.rangeLabel}`;
-    sub.textContent = `Across ${fmtInt(n)} ${state.al ? airlineName(state.al) + ' ' : ''}${scope}, ${pctStr(tot[1] / n)} did. ` +
-      `The U.S. average${state.m ? ' for ' + MONTHS_LONG[state.m - 1] : ''} is ${pctStr(nat[1] / nat[0])}. Only hours with at least ${fmtInt(Math.ceil(minN))} flights are compared.`;
-
-    // KPIs
-    $('k-bad').textContent = pctStr(tot[1] / n);
-    $('k-bad-sub').textContent = `U.S. ${pctStr(nat[1] / nat[0])}`;
-    $('k-ot').textContent = pctStr(tot[3] / n);
-    $('k-ot-sub').textContent = `Within 15 min of schedule. U.S. ${pctStr(nat[3] / nat[0])}`;
-    $('k-canc').textContent = cancStr(tot[2] / n);
-    $('k-canc-sub').textContent = `U.S. ${cancStr(nat[2] / nat[0])}`;
-    $('k-n').textContent = fmtInt(n);
-    $('k-n-sub').textContent = state.m ? `${MONTHS_LONG[state.m - 1]} ${MONTH_YEARS[state.m]}` : IDX.rangeLabel;
   }
 
   // ── Heatmap ──────────────────────────────────────────────
@@ -380,6 +400,14 @@
     heat.cursorRect = svg.append('rect').attr('class', 'cursor').attr('rx', 4).style('display', 'none');
     if (heat.cursor) placeHeatCursor(false);
 
+    const all = heatData('').hour;
+    const hidden = HOUR_ORDER.filter((h) => all[h][0] > 0 && all[h][0] < MIN_CELL);
+    const hiddenN = hidden.reduce((a, h) => a + all[h][0], 0);
+    const note = $('heat-note');
+    note.hidden = !hidden.length;
+    note.textContent = hidden.length
+      ? `Not shown as rows: ${hidden.length} departure hour${hidden.length === 1 ? '' : 's'} with fewer than ${MIN_CELL} flights in two years (${fmtInt(hiddenN)} flight${hiddenN === 1 ? '' : 's'} in all). They still count in the “All” row.`
+      : '';
     renderHeatTable(hours, H);
   }
 
@@ -708,6 +736,9 @@
         else bars.append('rect').attr('class', 'seg').attr('x', x).attr('y', y1).attr('width', barW).attr('height', h).style('fill', `var(--c-${CAUSES[s.k].key})`);
       });
     });
+    if (!shown.length) {
+      svg.append('text').attr('class', 't-label').attr('x', left + 8).attr('y', top + plotH / 2).text(`No departure hour has ${MIN_CELL}+ flights here.`);
+    }
     if (causes.idx >= cols.length) causes.idx = -1;
     $('causes-sub').textContent = `Minutes of arrival delay per scheduled flight, by the cause the airline reported, for each departure hour${state.al ? ' on ' + airlineName(state.al) : ''}${state.m ? ' in ' + MONTHS_LONG[state.m - 1] : ''}.`;
     renderCausesTable(cols);
@@ -791,7 +822,7 @@
 
   function loadBasemap() {
     if (BASEMAP) return Promise.resolve(BASEMAP);
-    return fetch('data/us-states.json').then((r) => r.json()).then((topo) => {
+    return fetch(`data/us-states.json?v=${DATA_V}`).then((r) => r.json()).then((topo) => {
       const fc = topojson.feature(topo, topo.objects.states);
       const islands = new Set(['72', '78']);
       BASEMAP = {
@@ -1102,7 +1133,7 @@
   }
 
   function renderQuick() {
-    document.querySelectorAll('.quick .chip').forEach((b) => b.setAttribute('aria-pressed', b.dataset.airport === state.a ? 'true' : 'false'));
+    document.querySelectorAll('.wf-try .chip').forEach((b) => b.setAttribute('aria-pressed', b.dataset.airport === state.a ? 'true' : 'false'));
   }
 
   // airport combobox
@@ -1132,8 +1163,9 @@
     list.replaceChildren();
     if (!open) { list.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); return; }
     if (!combo.results.length) {
-      const li = el('li', 'empty', 'No airport with enough flights matches.');
+      const li = el('li', 'empty missing', combo.why || 'Looking…');
       li.setAttribute('role', 'option'); li.setAttribute('aria-disabled', 'true');
+      li.id = 'ap-missing';
       list.append(li);
     }
     combo.results.forEach((a, i) => {
@@ -1153,6 +1185,37 @@
       if (act && act.scrollIntoView) act.scrollIntoView({ block: 'nearest' });
     } else input.removeAttribute('aria-activedescendant');
   }
+  // Why a search found nothing: the airport is abroad, is a U.S. airport with no
+  // flights by the reporting airlines, or is not an airport we know.
+  let OTHER = null;
+  const loadOther = () => (OTHER || (OTHER = fetch(`data/other-airports.json?v=${DATA_V}`).then((r) => r.json()).catch(() => [])));
+  const regionName = (() => {
+    let dn = null;
+    try { dn = new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) { /* old browser */ }
+    return (cc) => (dn ? dn.of(cc) : cc);
+  })();
+  function placeOf(o) {
+    const [code, name, city, area] = o;
+    if (area.startsWith('US-')) return `${city ? city + ', ' : ''}${area.slice(3)}`;
+    return `${city ? city + ', ' : ''}${regionName(area)}`;
+  }
+  const US_AREAS = ['PR', 'VI', 'GU', 'MP', 'AS'];
+  function explainMissing(raw) {
+    const q = norm(raw.trim());
+    const quoted = `“${raw.trim()}”`;
+    if (!q) return Promise.resolve('Type an airport code or a city.');
+    return loadOther().then((others) => {
+      let hit = null;
+      if (/^[a-z]{3}$/.test(q)) hit = others.find((o) => o[0].toLowerCase() === q);
+      if (!hit && q.length >= 3) hit = others.find((o) => norm(o[2] || '').startsWith(q)) || others.find((o) => norm(o[1]).includes(q));
+      if (!hit) return `No U.S. airport in the data matches ${quoted}. Try a three-letter code like DEN, or a city like Denver.`;
+      const where = `${hit[0]} · ${hit[1]} (${placeOf(hit)})`;
+      const us = hit[3].startsWith('US-') || US_AREAS.includes(hit[3]);
+      if (us) return `${where} is not in the data. BTS collects delays only from ten large airlines, so an airport served only by others, such as Breeze, Avelo or Sun Country, has no flights here.`;
+      return `${where} is outside the U.S. This page covers U.S. domestic flights only.`;
+    });
+  }
+
   function pickAirport(code) {
     const input = $('airport-input');
     renderCombo(false);
@@ -1162,10 +1225,21 @@
   function setupCombo() {
     const input = $('airport-input');
     input.addEventListener('focus', () => { input.select(); });
+    let whyToken = 0;
     input.addEventListener('input', () => {
       combo.results = searchAirports(input.value);
       combo.active = combo.results.length ? 0 : -1;
+      combo.why = '';
       renderCombo(true);
+      if (!combo.results.length) {
+        const t = ++whyToken, typed = input.value;
+        explainMissing(typed).then((msg) => {
+          if (t !== whyToken || input.value !== typed) return;
+          combo.why = msg;
+          renderCombo(true);
+          announce(msg);
+        });
+      }
     });
     input.addEventListener('keydown', (e) => {
       const open = !$('airport-list').hidden;
@@ -1212,7 +1286,7 @@
 
   function loadShard(code) {
     if (shardCache.has(code)) return shardCache.get(code);
-    const pr = fetch(`data/a/${code}.json`).then((r) => { if (!r.ok) throw new Error('no shard'); return r.json(); });
+    const pr = fetch(`data/a/${code}.json?v=${DATA_V}`).then((r) => { if (!r.ok) throw new Error('no shard'); return r.json(); });
     shardCache.set(code, pr);
     pr.catch(() => shardCache.delete(code));
     return pr;
@@ -1298,7 +1372,10 @@
     $('src-months').textContent = `${idx.months.length} monthly files, ${longRange}`;
     const rows = idx.nat.t[0];
     $('src-rows').textContent = `${fmtInt(rows)} flights`;
-    $('n-airports').textContent = `${idx.airports.filter((a) => a.shard).length} airports`;
+    const nShard = idx.airports.filter((a) => a.shard).length;
+    const nBig = idx.airports.filter((a) => a.shard && a.n >= 3000).length;
+    $('n-airports').textContent = `${nShard} airports, ${nBig} of them with 3,000+ departures in the two years`;
+    $('lede-n').textContent = String(nShard);
     $('rho').textContent = idx.rho.toFixed(2);
     document.querySelectorAll('.js-min-cell').forEach((e) => { e.textContent = idx.minCell; });
     document.querySelectorAll('.js-min-airport').forEach((e) => { e.textContent = fmtInt(idx.minAirport); });
@@ -1311,7 +1388,7 @@
   }
 
   function loadChecks() {
-    fetch('data/checks.json').then((r) => (r.ok ? r.json() : null)).then((rows) => {
+    fetch(`data/checks.json?v=${DATA_V}`).then((r) => (r.ok ? r.json() : null)).then((rows) => {
       if (!rows) return;
       const tb = $('checks-table').querySelector('tbody');
       tb.replaceChildren();
@@ -1327,7 +1404,7 @@
   function boot() {
     const fromHash = readHash();
     Object.assign(state, fromHash);
-    const idxP = fetch('data/index.json').then((r) => r.json());
+    const idxP = fetch(`data/index.json?v=${DATA_V}`).then((r) => r.json());
     const shardP = loadShard(state.a).catch(() => null);
     loadBasemap().catch(() => {});
     renderHeatLegend();
@@ -1354,7 +1431,7 @@
       console.error(err);
     });
 
-    document.querySelectorAll('.quick .chip').forEach((b) => b.addEventListener('click', () => pickAirport(b.dataset.airport)));
+    document.querySelectorAll('.wf-try .chip').forEach((b) => b.addEventListener('click', () => pickAirport(b.dataset.airport)));
     $('airline-select').addEventListener('change', (e) => setState({ al: e.target.value }));
     $('month-select').addEventListener('change', (e) => setState({ m: parseInt(e.target.value, 10) || 0 }));
     $('dest-select').addEventListener('change', (e) => setState({ d: e.target.value }));

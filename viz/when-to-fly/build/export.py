@@ -5,8 +5,12 @@
 Writes:
   data/index.json         every airport (name, city, location, totals), airline
                           names, the U.S. baseline, and the method constants
-  data/a/<CODE>.json      one shard per departure airport with 3,000+ flights,
-                          loaded when a visitor picks that airport
+  data/a/<CODE>.json      one shard per departure airport (every airport with a
+                          departure), loaded when a visitor picks that airport
+  data/other-airports.json  airports that are NOT in the data (U.S. airports with
+                          scheduled service but no reporting airline, and large and
+                          medium airports abroad), so the search can say why one is
+                          missing; loaded only when a search finds nothing
 
 Shard layout (flat integer arrays, to keep them small):
   al  airline codes; "ai" below is an index into this list
@@ -26,7 +30,7 @@ from collections import defaultdict
 agg_path, oa_path, carriers_path, out_dir = sys.argv[1:5]
 A = pickle.load(open(agg_path, "rb"))
 
-MIN_AIRPORT = 3000   # departures in the whole period for an airport to get a shard
+MIN_AIRPORT = 1      # every airport with a departure gets a shard (small ones show mostly empty cells)
 MIN_CELL = 40        # the page hides any figure based on fewer flights
 
 # ── Airport codes that changed: merge by DOT airport ID, keep the newest code ──
@@ -68,8 +72,10 @@ city = {canon(k): v for k, v in A["city"].items()}
 
 # ── Airport names and locations (OurAirports, public domain) ──
 by_iata, by_ident = {}, {}
+oa_rows = []
 with open(oa_path, encoding="utf-8") as f:
     for r in csv.DictReader(f):
+        oa_rows.append(r)
         if r["iata_code"]:
             by_iata.setdefault(r["iata_code"], r)
         by_ident[r["ident"]] = r
@@ -181,6 +187,30 @@ index = {
 os.makedirs(os.path.join(out_dir, "a"), exist_ok=True)
 with open(os.path.join(out_dir, "index.json"), "w") as f:
     json.dump(index, f, separators=(",", ":"))
+
+# ── Airports not in the data, for the search's "why not" message ──
+US_AREAS = ("US", "PR", "VI", "GU", "MP", "AS")
+known = {r[0] for r in airports} | set(alias)
+other, seen = [], set()
+for r in oa_rows:
+    code = r["iata_code"]
+    if not code or len(code) != 3 or code in known or code in seen or r["scheduled_service"] != "yes":
+        continue
+    us = r["iso_country"] in US_AREAS
+    if not us and r["type"] not in ("large_airport", "medium_airport"):
+        continue
+    seen.add(code)
+    # U.S. airports keep their state ("US-CT"); others keep the country code ("GB")
+    other.append([code, short_name(r["name"]), r["municipality"], r["iso_region"] if r["iso_country"] == "US" else r["iso_country"]])
+# biggest airports first, so a city search ("Toronto") names the main airport
+rank = {"large_airport": 0, "medium_airport": 1}
+size_of = {r["iata_code"]: rank.get(r["type"], 2) for r in oa_rows if r["iata_code"]}
+other.sort(key=lambda o: (size_of.get(o[0], 2), o[0]))
+with open(os.path.join(out_dir, "other-airports.json"), "w") as f:
+    json.dump(other, f, separators=(",", ":"), ensure_ascii=False)
+is_us = lambda o: o[3].startswith("US-") or o[3] in US_AREAS
+print(f"other-airports.json: {sum(1 for o in other if is_us(o))} U.S. and {sum(1 for o in other if not is_us(o))} "
+      f"foreign airports not in the data, {os.path.getsize(os.path.join(out_dir, 'other-airports.json'))/1024:.0f} KB")
 
 # ── Shards ──
 by_origin_c = defaultdict(list)

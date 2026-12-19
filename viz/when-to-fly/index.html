@@ -27,8 +27,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../css/style.css">
-  <link rel="stylesheet" href="style.css?v=20261219c">
-  <link rel="preload" href="data/index.json" as="fetch" crossorigin>
+  <link rel="stylesheet" href="style.css?v=20261219d">
+  <link rel="preload" href="data/index.json?v=20261219d" as="fetch" crossorigin>
 </head>
 <body>
 
@@ -56,27 +56,22 @@
     <header class="wrap wf-head">
       <p class="eyebrow"><span class="dot"></span><a href="../../data.html">Data</a> &middot; Travel</p>
       <h1>When to <em>fly</em></h1>
-      <p class="wf-lede">The chance a flight leaves 30+ minutes late or is canceled, by airport, airline, departure hour and month. Counted from every domestic flight the large U.S. airlines flew from <span id="lede-range">November 2024 to October 2026</span>.</p>
+      <p class="wf-lede">The chance a flight leaves 30+ minutes late or is canceled at any of <span id="lede-n">372</span> U.S. airports, by airline, departure hour and month. Counted from every domestic flight the large U.S. airlines flew from <span id="lede-range">November 2024 to October 2026</span>.</p>
     </header>
 
     <section class="wrap wf-app" aria-label="Flight delay explorer">
 
       <form class="wf-filters" id="filters" autocomplete="off" onsubmit="return false" aria-label="Filters">
         <div class="filter filter-airport">
-          <label class="filter-label" for="airport-input">Departing from</label>
+          <label class="filter-label" for="airport-input">Departing from: any U.S. airport</label>
           <div class="combo" id="combo">
             <div class="combo-box">
               <svg class="combo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
-              <input id="airport-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="airport-list" aria-describedby="airport-hint" placeholder="Airport code or city" spellcheck="false">
+              <input id="airport-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="airport-list" aria-describedby="airport-hint" placeholder="Type any U.S. airport or city" spellcheck="false">
             </div>
             <ul class="combo-list" id="airport-list" role="listbox" aria-label="Matching airports" hidden></ul>
           </div>
-          <p class="sr-only" id="airport-hint">Type a code like IAD or a city like Denver, then pick from the list with the arrow keys and Enter.</p>
-          <div class="quick" role="group" aria-label="Quick picks">
-            <button type="button" class="chip" data-airport="IAD" aria-pressed="false">IAD</button>
-            <button type="button" class="chip" data-airport="DCA" aria-pressed="false">DCA</button>
-            <button type="button" class="chip" data-airport="BWI" aria-pressed="false">BWI</button>
-          </div>
+          <p class="sr-only" id="airport-hint">Type any U.S. airport code like IAD or a city like Denver, then pick from the list with the arrow keys and Enter.</p>
         </div>
         <div class="filter">
           <label class="filter-label" for="airline-select">Airline</label>
@@ -97,8 +92,25 @@
         </div>
       </form>
 
+      <div class="wf-try" role="group" aria-labelledby="try-label">
+        <span class="try-label" id="try-label">Try</span>
+        <div class="try-chips">
+          <button type="button" class="chip" data-airport="IAD" aria-pressed="false"><b>IAD</b> Dulles</button>
+          <button type="button" class="chip" data-airport="DCA" aria-pressed="false"><b>DCA</b> Reagan</button>
+          <button type="button" class="chip" data-airport="BWI" aria-pressed="false"><b>BWI</b> Baltimore</button>
+          <span class="try-sep" aria-hidden="true"></span>
+          <button type="button" class="chip" data-airport="ATL" aria-pressed="false"><b>ATL</b> Atlanta</button>
+          <button type="button" class="chip" data-airport="DEN" aria-pressed="false"><b>DEN</b> Denver</button>
+          <button type="button" class="chip" data-airport="ORD" aria-pressed="false"><b>ORD</b> Chicago</button>
+          <button type="button" class="chip" data-airport="LAX" aria-pressed="false"><b>LAX</b> Los Angeles</button>
+          <button type="button" class="chip" data-airport="JFK" aria-pressed="false"><b>JFK</b> New York</button>
+          <button type="button" class="chip" data-airport="SEA" aria-pressed="false"><b>SEA</b> Seattle</button>
+        </div>
+      </div>
+
       <p class="sr-only" id="announce" aria-live="polite"></p>
       <div class="wf-answer" id="answer" aria-live="polite">
+        <p class="answer-kicker" id="answer-kicker" hidden></p>
         <p class="answer-main" id="answer-main">Loading two years of flights&hellip;</p>
         <p class="answer-sub" id="answer-sub"></p>
       </div>
@@ -122,6 +134,7 @@
           <svg id="heat-svg" aria-hidden="true"></svg>
           <div class="tooltip" id="heat-tip" hidden></div>
         </div>
+        <p class="chart-help heat-note" id="heat-note" hidden></p>
         <p class="chart-help" id="heat-help">Hover or tap a cell for details. Click a cell (on a phone, tap it twice) to filter the whole page by that month. With the heatmap focused, the arrow keys move a cursor and Enter picks the month.</p>
         <details class="table-view">
           <summary>Show the heatmap as a table</summary>
@@ -262,7 +275,7 @@
           <h3>How sure the numbers are</h3>
           <ul>
             <li><strong>Small groups are hidden.</strong> Any figure based on fewer than <span class="js-min-cell">40</span> flights shows as an empty cell or a hollow dot.</li>
-            <li><strong>Airports</strong> are included when they had at least <span class="js-min-airport">3,000</span> departures in the two years: <span id="n-airports">about 300 airports</span>. Smaller airports still appear as destinations.</li>
+            <li><strong>Every airport</strong> with a departure in the data can be picked: <span id="n-airports">372 airports</span>. At small ones most cells are empty and each number rests on few flights, so the page says how many flights it has and treats the rest as rough.</li>
             <li><strong>Likely range.</strong> The line through each airline&rsquo;s dot is a 95% interval. Flights on the same day share weather and knock-on delays, so they are not independent. The interval uses fewer &ldquo;effective&rdquo; flights to allow for that (same-day correlation <span id="rho">0.08</span>, measured from the data). It covers chance, not change: next year can still differ.</li>
             <li><strong>Rounding.</strong> Percentages are whole numbers, except cancellations under 10%, which have one decimal.</li>
           </ul>
@@ -305,8 +318,8 @@
   </footer>
 
   <script src="../../js/main.js"></script>
-  <script src="vendor/d3.min.js?v=20261219c" defer></script>
-  <script src="vendor/topojson-client.min.js?v=20261219c" defer></script>
-  <script src="app.js?v=20261219c" defer></script>
+  <script src="vendor/d3.min.js?v=20261219d" defer></script>
+  <script src="vendor/topojson-client.min.js?v=20261219d" defer></script>
+  <script src="app.js?v=20261219d" defer></script>
 </body>
 </html>

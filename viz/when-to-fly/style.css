@@ -197,20 +197,49 @@
 .combo-list li[aria-selected="true"], .combo-list li:hover { background: var(--surface-2); }
 .combo-list .empty { color: var(--muted); cursor: default; display: block; }
 
-.quick { display: flex; gap: 6px; }
+/* "Try" row of airports: one row on desktop, a sideways-scrolling strip on phones */
+.wf-try { display: flex; align-items: center; gap: 10px; min-width: 0; margin-top: -6px; }
+.try-label {
+  flex: none;
+  font-family: var(--mono);
+  font-size: .66rem;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--wf-tick);
+}
+.try-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.try-sep { width: 1px; height: 18px; background: var(--line); margin: 0 4px; flex: none; }
 .chip {
-  height: 40px;
-  padding: 0 13px;
+  flex: none;
+  height: 32px;
+  padding: 0 12px;
   border-radius: 999px;
   border: 1px solid var(--line);
   background: var(--surface);
-  font-family: var(--mono);
   font-size: .8rem;
   color: var(--ink-2);
+  white-space: nowrap;
   transition: border-color .2s, color .2s, background .2s;
 }
+.chip b { font-family: var(--mono); font-weight: 500; color: var(--ink); margin-right: 3px; }
 .chip:hover { border-color: var(--ink); color: var(--ink); }
 .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.chip[aria-pressed="true"] b { color: var(--bg); }
+@media (max-width: 720px) {
+  .wf-try { margin-top: 0; }
+  .try-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    padding: 2px 2px 4px;
+    margin: -2px -2px -4px;
+    -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
+    mask-image: linear-gradient(to right, #000 85%, transparent);
+  }
+  .try-chips::-webkit-scrollbar { display: none; }
+  .try-chips .chip { scroll-snap-align: start; }
+}
 
 .text-btn {
   font-size: .82rem;
@@ -227,10 +256,10 @@
   .combo-box { width: 100%; }
   .wf-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .filter-airport { grid-column: 1 / -1; }
-  .filter-share { grid-column: 1 / -1; margin-left: 0; padding-top: 0; }
+  .wf-filters { position: relative; top: auto; }
+  .filter-share { position: absolute; top: -3px; right: 0; margin: 0; padding: 0; }
   #airline-select { min-width: 0; width: 100%; }
   #month-select { width: 100%; }
-  .chip { padding: 0 11px; }
 }
 
 /* ── Answer & KPIs ────────────────────────────────────── */
@@ -256,6 +285,21 @@
   letter-spacing: 0;
 }
 .answer-sub { margin-top: 8px; color: var(--ink-2); font-size: .98rem; max-width: 48em; }
+.answer-kicker {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: .8rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+.answer-kicker[hidden] { display: none; }
+/* at small airports the flight count leads the tiles */
+.wf-kpis.is-small .kpi:last-child { order: -1; border-color: color-mix(in srgb, var(--ink) 35%, var(--line)); }
+.heat-note { color: var(--ink-2); }
+.combo-list .missing { white-space: normal; line-height: 1.45; color: var(--ink-2); padding: 9px 10px; }
 
 .wf-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 @media (min-width: 760px) { .wf-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } }

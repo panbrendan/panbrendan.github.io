@@ -127,8 +127,8 @@ reports, is the published source used.
 ## 10. PASS: No flights lost in aggregation
 
 - raw CSV rows 15,528,162; sum of departures over all airports in index.json 15,528,162; U.S. total in index.json 15,528,162
-- 230 shards; in each, the hour x month table, the route x month table and the route x hour table all add up to that airport's departures in index.json: yes
-- flights from airports with a shard: 15,329,106 (98.72% of all); the rest leave from 142 smaller airports, which still appear as destinations
+- 372 shards; in each, the hour x month table, the route x month table and the route x hour table all add up to that airport's departures in index.json: yes
+- flights from airports with a shard: 15,528,162 (100.00% of all); every one of the 372 airports with a departure has its own shard
 
 ## 11. PASS: Times are local at each airport
 

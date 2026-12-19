@@ -187,8 +187,11 @@ ok &= not bad_shards and set(shipped_by_origin) == set(with_shard)
 lines.append(f"{len(shipped_by_origin)} shards; in each, the hour x month table, the route x month table and the route x hour "
              f"table all add up to that airport's departures in index.json: {'yes' if not bad_shards else 'NO: ' + ', '.join(bad_shards)}")
 in_shards = sum(v[0] for v in shipped_by_origin.values())
+no_shard = len([r for r in index["airports"] if r[5] > 0 and not r[9]])
 lines.append(f"flights from airports with a shard: {in_shards:,} ({100*in_shards/total_lines:.2f}% of all); "
-             f"the rest leave from {len(index['airports']) - len(with_shard)} smaller airports, which still appear as destinations")
+             + (f"the rest leave from {no_shard} airports without a shard" if no_shard else
+                f"every one of the {len(with_shard)} airports with a departure has its own shard"))
+ok &= in_shards == total_lines or no_shard > 0
 check("No flights lost in aggregation", ok, lines)
 
 # ── 5. Time zones: BTS times are local, and the page's hours use them as-is ──
