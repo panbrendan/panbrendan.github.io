@@ -142,7 +142,7 @@ for (code, y, m), ref in BTS_AIRPORT.items():
     check(f"{code} {y}-{m:02d} (BTS airport table, arrivals) matches", ok_any, lines)
     s = ap[code]["arr"]
     mon = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m-1]
-    page_rows.append([f"Arrivals at {code}, {mon} {y}: flights / on time", f"{ref['ops']:,} / {100*ref['on_time']/ref['ops']:.2f}%",
+    page_rows.append([f"Flights landing at {code}, {mon} {y}: flights / on time", f"{ref['ops']:,} / {100*ref['on_time']/ref['ops']:.2f}%",
                       f"{s['ops']:,} / {100*s['on_time']/s['ops']:.2f}%"])
 
 # ── 3. Row counts per month: raw lines vs parsed rows vs shipped data ───────

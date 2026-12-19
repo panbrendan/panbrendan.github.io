@@ -15,13 +15,13 @@
   const HOUR_ORDER = [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 0, 1, 2, 3, 4];
   // cube columns 7..11: carrier, weather, NAS, security, late aircraft. Stack order bottom -> top:
   const CAUSES = [
-    { col: 11, key: 'late', label: 'Late-arriving aircraft' },
+    { col: 11, key: 'late', label: 'Plane late from its last flight' },
     { col: 7, key: 'carrier', label: 'Airline' },
     { col: 9, key: 'nas', label: 'Air traffic system' },
     { col: 8, key: 'weather', label: 'Weather' },
     { col: 10, key: 'security', label: 'Security' },
   ];
-  const DATA_V = '20261219d';   // bump with the data files so caches pick up new shards
+  const DATA_V = '20261219e';   // bump with the data files so caches pick up new shards
   const DEFAULT_AIRPORT = 'IAD';
 
   let IDX = null;          // index.json
@@ -224,7 +224,7 @@
     }
     if (ot != null) {
       const r = el('div', 'tt-row');
-      r.append(el('span', 'tt-val', pctStr(ot / n)), document.createTextNode(' arrived on time'));
+      r.append(el('span', 'tt-val', pctStr(ot / n)), document.createTextNode(' arrived at the destination on time'));
       tip.append(r);
     }
     if (canc != null) {
@@ -272,7 +272,7 @@
     $('k-bad').textContent = ok ? pctStr(tot[1] / n) : '–';
     $('k-bad-sub').textContent = ok ? `U.S. ${pctStr(nat[1] / nat[0])}` : `Under ${MIN_CELL} flights`;
     $('k-ot').textContent = ok ? pctStr(tot[3] / n) : '–';
-    $('k-ot-sub').textContent = ok ? `Within 15 min of schedule. U.S. ${pctStr(nat[3] / nat[0])}` : `Under ${MIN_CELL} flights`;
+    $('k-ot-sub').textContent = ok ? `Reached the gate within 15 min of schedule. U.S. ${pctStr(nat[3] / nat[0])}` : `Under ${MIN_CELL} flights`;
     $('k-canc').textContent = ok ? cancStr(tot[2] / n) : '–';
     $('k-canc-sub').textContent = ok ? `U.S. ${cancStr(nat[2] / nat[0])}` : `Under ${MIN_CELL} flights`;
     $('k-n').textContent = fmtInt(n);
