@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>When to fly card</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  body { background: #f6f1e9; color: #1d1a16; font-family: Inter, sans-serif; display: grid; grid-template-columns: 470px 1fr; gap: 36px; padding: 58px 56px 52px 64px; }
+  .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 15px; letter-spacing: .1em; text-transform: uppercase; color: #7d7468; }
+  .eyebrow i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #c0532e; margin-right: 10px; vertical-align: 1px; }
+  h1 { font-family: Fraunces, serif; font-weight: 400; font-size: 92px; line-height: 1; letter-spacing: -.025em; margin: 26px 0 24px; }
+  h1 em { font-style: italic; color: #c0532e; }
+  p.sub { font-size: 25px; line-height: 1.38; color: #4a443c; }
+  p.foot { position: absolute; left: 64px; bottom: 52px; font-family: 'JetBrains Mono', monospace; font-size: 14px; color: #7d7468; letter-spacing: .02em; }
+  .card { background: #fffcf7; border: 1px solid #e2d9cb; border-radius: 26px; padding: 22px 22px 18px; align-self: stretch; }
+  svg text { font-family: Inter, sans-serif; font-size: 13px; fill: #706759; }
+  .ttl { font-family: Fraunces, serif; font-size: 20px; color: #1d1a16; margin: 0 0 10px 2px; }
+</style>
+</head>
+<body>
+  <div>
+    <p class="eyebrow"><i></i>Data &middot; Travel</p>
+    <h1>When to <em>fly</em></h1>
+    <p class="sub">The chance a U.S. flight leaves 30+ minutes late or is canceled, by airport, airline, hour and month.</p>
+  </div>
+  <div class="card">
+    <p class="ttl">All U.S. departures, by hour and month</p>
+    <svg id="heat" width="560" height="440"></svg>
+  </div>
+  <p class="foot" id="foot"></p>
+<script>
+const CUTS = [0.05, 0.10, 0.15, 0.20, 0.25, 0.30];
+const RAMP = ['#fee9d4', '#fcc99f', '#f6aa76', '#e98853', '#d16639', '#ae4a2d', '#833222'];
+const bin = (p) => { let b = 0; while (b < CUTS.length && p >= CUTS[b]) b++; return b; };
+const hourStr = (h) => (h % 12 === 0 ? 12 : h % 12) + (h < 12 ? ' am' : ' pm');
+fetch('../data/index.json').then((r) => r.json()).then((idx) => {
+  const grid = {};
+  const c = idx.nat.c;
+  for (let i = 0; i < c.length; i += 6) grid[c[i] + '-' + c[i + 1]] = [c[i + 2], c[i + 3]];
+  const hours = [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23];
+  const svg = document.getElementById('heat');
+  const NS = 'http://www.w3.org/2000/svg';
+  const add = (tag, attrs, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text) e.textContent = text; svg.append(e); return e; };
+  const labelW = 54, top = 20, cw = 42, ch = 19;
+  'JFMAMJJASOND'.split('').forEach((m, j) => add('text', { x: labelW + j * cw + cw / 2 - 1, y: 13, 'text-anchor': 'middle' }, m));
+  hours.forEach((h, i) => {
+    if (h % 3 === 0) add('text', { x: labelW - 9, y: top + i * ch + ch / 2 + 4, 'text-anchor': 'end' }, hourStr(h));
+    for (let m = 1; m <= 12; m++) {
+      const [n, k] = grid[m + '-' + h] || [0, 0];
+      add('rect', { x: labelW + (m - 1) * cw, y: top + i * ch, width: cw - 2, height: ch - 2, rx: 3, fill: n >= 40 ? RAMP[bin(k / n)] : '#efe8dc' });
+    }
+  });
+  const ly = top + hours.length * ch + 22;
+  const labs = ['<5%', '5–10', '10–15', '15–20', '20–25', '25–30', '30%+'];
+  RAMP.forEach((col, b) => {
+    add('rect', { x: labelW + b * 68, y: ly, width: 66, height: 10, rx: 3, fill: col });
+    add('text', { x: labelW + b * 68 + 33, y: ly + 28, 'text-anchor': 'middle' }, labs[b]);
+  });
+  const n = idx.nat.t[0];
+  const [f, l] = [idx.months[0], idx.months[idx.months.length - 1]];
+  const mon = (ym) => ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+ym.slice(5) - 1] + ' ' + ym.slice(0, 4);
+  document.getElementById('foot').textContent = `${(n / 1e6).toFixed(1)} million flights · ${mon(f)} – ${mon(l)} · BTS data`;
+  document.body.dataset.ready = '1';
+});
+</script>
+</body>
+</html>
