@@ -91,27 +91,39 @@ Notes on the rows that are not a plain pass, and on what changed the method:
 ## 3. Colors (dataviz validator)
 
 Derived in OKLCH by `palette.mjs`, then checked with the dataviz skill's
-`validate_palette.js`. The score is ordinal (Fair → Ideal, one hue, verdigris teal),
-with "Poor" as a de-emphasis gray. All checks pass:
+`validate_palette.js` against the grounds of the 2026-12-19 site design: page `#ffffff`
+(light) and `#0c1517` (dark), map land `#e9ece9` / `#1b2c2f`. The score is ordinal
+(Fair → Ideal, one hue, verdigris teal), with Poor as a quiet gray.
 
-| Palette | Surface | Result |
+| Palette | Ground | Result |
 |---|---|---|
-| Score ramp, light `#5cb0a2 #2b9384 #007467 #00544b` (`--ordinal`) | land `#ece4d6` | PASS (light end 2.03:1) |
-| Score ramp, light | card `#fffcf7` | PASS (2.51:1) |
-| Score ramp, dark `#185f55 #238578 #41ac9d #71d2c2` (`--ordinal`) | land `#2a2520` | PASS (2.03:1) |
-| Score ramp, dark | card `#1c1916` | PASS (2.34:1) |
-| City-panel series, light: temperature `#b6522d`, rain `#1f77b5` | `#fffcf7` | PASS (CVD ΔE 19.9, normal ΔE 25.9, ≥ 3:1) |
-| City-panel series, dark: `#da7b55`, `#4f99d4` | `#1c1916` | PASS (CVD ΔE 18.1, normal ΔE 24.1, ≥ 3:1) |
+| Score ramp, light `#5cb0a2 #2b9384 #007467 #00544b` (`--ordinal`) | land `#e9ece9` | PASS (light end 2.15:1) |
+| Score ramp, light | page `#ffffff` | PASS (2.57:1) |
+| Score ramp, dark `#297b6f #379c8d #53bcac #81dbcc` (`--ordinal`) | land `#1b2c2f` | PASS (2.87:1) |
+| Score ramp, dark | page `#0c1517` | PASS (3.66:1) |
+| Temperature `#b6522d`, rain `#4d97de` (light) | `#ffffff` | PASS (CVD ΔE 23.8, normal ΔE 27.9, both ≥ 3:1) |
+| Temperature `#da7b55`, rain `#2d78bd` (dark) | `#0c1517` | PASS (CVD ΔE 18.9, normal ΔE 27.9, both ≥ 3:1) |
+| Rain against the site accent `#0b6e86` (light) | `#ffffff` | separation PASS (normal ΔE 17.5, CVD 16.8) |
+| Rain against the site accent `#52c0d2` (dark) | `#0c1517` | separation PASS (normal ΔE 20.8, CVD 21.1) |
 
-Labels inside score fills follow APCA: white on all light-mode steps except Poor
-(near-black, Lc 68); white on dark-mode Poor/Fair/Good/Great and near-black on Ideal
-(Lc 71). Temperature and rain sit in separate charts with one axis each (no dual axis).
+What the new grounds changed: the old dark ramp (`#185f55 …`) fell to 1.94:1 against
+the new dark land, below the 2:1 floor, so the dark steps moved up in lightness. The old
+rain blue sat only ΔE 7.7 (light) / 11.2 (dark) from the new site accent, so a rain bar
+could pass for a link color; rain now differs from the accent in lightness. The accent
+itself is not a data color (links, focus ring, active nav only), so it is checked only
+for separation; as a series it would fail the chroma floor (light) and lightness band
+(dark), which does not apply here.
+
+Labels inside score fills follow APCA: white on all light steps except Poor
+(`#0c1517`, Lc 74); white on dark Poor, Fair and Good; `#0c1517` on dark Great and Ideal
+(Lc 58 and 75). Temperature and rain sit in separate charts with one axis each.
 
 ## 4. Page checks (puppeteer, 390 px and 1440 px, light and dark)
 
 `test.mjs` (in this folder), served by `python3 -m http.server` started and
-stopped in the same command. Last run: **128 of 128 passed**. It checks, per viewport
-and theme: no console errors or warnings, no failed requests, no requests outside this
+stopped in the same command. Last run: **140 of 140 passed**. Light and dark are tested by emulating `prefers-color-scheme` (the page has no theme
+switch). It checks, per viewport and scheme: the page ground color, one typeface
+(Schibsted Grotesk) on every element, no text under 14px, no all-caps labels, no console errors or warnings, no failed requests, no requests outside this
 site and Google Fonts, no sideways scroll; and month play/pause, arrow keys on the
 month strip, every slider, °F/°C round trip, rain-amount mode, search (keyboard),
 list click, map hover tooltip, map click, zoom buttons, region filter, a visible focus

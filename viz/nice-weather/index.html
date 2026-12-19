@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Nice Weather Finder | Brendan Pan</title>
   <meta name="description" content="Where in the world is the weather nice in the month you can travel, and when is the best month to visit a city? A free map of 1991–2020 climate normals for 1,341 cities, for one traveler or two.">
-  <meta name="theme-color" content="#f6f1e9" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#14120f" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0c1517" media="(prefers-color-scheme: dark)">
   <link rel="canonical" href="https://panbrendan.github.io/viz/nice-weather/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Brendan Pan">
@@ -21,41 +21,36 @@
   <meta name="twitter:title" content="Nice Weather Finder">
   <meta name="twitter:description" content="Pick a month and your idea of nice weather. See which cities match, and the best months to visit any of them.">
   <meta name="twitter:image" content="https://panbrendan.github.io/viz/nice-weather/card.jpg">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231d1a16'/%3E%3Ctext x='16' y='22' font-family='Georgia,serif' font-style='italic' font-size='17' fill='%23f6f1e9' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E">
-  <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230b6e86'/%3E%3Ctext x='16' y='23' font-family='Helvetica,Arial,sans-serif' font-weight='700' font-size='20' fill='%23fff' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../css/style.css">
-  <link rel="stylesheet" href="style.css?v=20261219c">
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../css/style.css?v=20261219f">
+  <link rel="stylesheet" href="style.css?v=20261219f">
 </head>
 <body>
 
-  <nav id="nav">
+  <nav id="nav" aria-label="Main">
     <div class="wrap nav-inner">
-      <a href="../../index.html" class="nav-logo"><span class="nav-mark">B</span>Brendan Pan</a>
+      <a href="../../index.html" class="nav-logo">Brendan Pan</a>
       <div class="nav-right">
+        <button class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-links">Menu</button>
         <ul class="nav-links" id="nav-links">
-        <li><a href="../../about.html">About</a></li>
-        <li><a href="../../projects.html">Projects</a></li>
-        <li><a href="../../data.html" class="active" aria-current="page">Data</a></li>
-        <li><a href="../../photography.html">Photography</a></li>
-        <li><a href="../../cats.html">Cats</a></li>
-        <li><a href="../../contact.html">Contact</a></li>
+          <li><a href="../../about.html">About</a></li>
+          <li><a href="../../projects.html">Projects</a></li>
+          <li><a href="../../data.html" class="active" aria-current="page">Data</a></li>
+          <li><a href="../../photography.html">Photography</a></li>
+          <li><a href="../../cats.html">Cats</a></li>
+          <li><a href="../../contact.html">Contact</a></li>
         </ul>
-        <button class="icon-btn theme-toggle" id="theme-toggle" aria-label="Toggle dark mode"><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
-        <button class="icon-btn nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false">
-          <span></span><span></span><span></span>
-        </button>
       </div>
     </div>
   </nav>
 
   <main class="nw">
     <header class="wrap nw-head">
-      <p class="eyebrow"><span class="dot"></span><a href="../../data.html">Data</a> &middot; Travel &amp; climate</p>
-      <h1>Where is the weather <em>nice</em>, and when?</h1>
-      <p class="nw-lede">Pick a month and your idea of nice. Each dot is a city, colored by how well its usual weather (1991&ndash;2020 averages) matches. Tap a city to see its best months. Traveling with someone? Choose <b>Two of us</b> to find places that suit you both.</p>
+      <h1>Nice Weather Finder</h1>
+      <p class="nw-lede">Pick a month and the weather you like. Each dot is a city, colored by how well its 1991&ndash;2020 averages match your settings. Select a city to see its best months. Traveling with someone? Choose Two of us to find places that suit you both.</p>
     </header>
 
     <section class="wrap nw-app" aria-label="Nice weather finder">
@@ -86,7 +81,7 @@
 
       <details class="nw-prefs" id="prefs" open>
         <summary>
-          <span class="nw-prefs-title">Your idea of nice</span>
+          <span class="nw-prefs-title">Your weather</span>
           <span class="nw-prefs-sum" id="prefs-sum"></span>
           <span class="nw-prefs-formula nw-formula" id="formula"></span>
           <span class="nw-prefs-chev" aria-hidden="true"></span>
@@ -123,7 +118,7 @@
           <fieldset class="nw-ctl">
             <legend>Rain, at most</legend>
             <output class="nw-val" id="rain-val" for="rain"></output>
-            <input type="range" id="rain" aria-label="Most rain per month">
+            <div class="nw-range"><div class="nw-range-fill"></div><input type="range" id="rain" aria-label="Most rain per month"></div>
             <div class="nw-seg" role="group" aria-label="Measure rain by">
               <button type="button" data-rain="days" aria-pressed="true">Rainy days</button>
               <button type="button" data-rain="amt" aria-pressed="false">Amount</button>
@@ -133,14 +128,14 @@
           <fieldset class="nw-ctl">
             <legend>Muggy, at most</legend>
             <output class="nw-val" id="dew-val" for="dew"></output>
-            <input type="range" id="dew" aria-label="Highest dew point">
+            <div class="nw-range"><div class="nw-range-fill"></div><input type="range" id="dew" aria-label="Highest dew point"></div>
             <p class="nw-hint">Dew point: how sticky the air feels</p>
           </fieldset>
 
           <fieldset class="nw-ctl">
             <legend>Daylight, at least</legend>
             <output class="nw-val" id="day-val" for="day"></output>
-            <input type="range" id="day" min="0" max="15" step="1" aria-label="Fewest hours of daylight">
+            <div class="nw-range"><div class="nw-range-fill"></div><input type="range" id="day" min="0" max="15" step="1" aria-label="Fewest hours of daylight"></div>
             <p class="nw-hint">Sunrise to sunset on the 15th</p>
           </fieldset>
         </div>
@@ -210,14 +205,13 @@
     </section>
 
     <section class="wrap nw-about" id="about-data" aria-labelledby="about-h">
-      <p class="eyebrow">Method</p>
-      <h2 id="about-h">About the data</h2>
+      <div class="section-head"><h2 id="about-h">About the data</h2></div>
       <div class="nw-about-grid">
         <div class="nw-about-col">
           <h3>What a dot means</h3>
           <p>Each dot is a city. Its color is a match score from 0 to 100 for the chosen month. The score starts at 100 and loses points for every way the month's usual weather falls outside your settings:</p>
           <p class="nw-formula nw-formula-big" id="formula-about"></p>
-          <p><strong>Two of us.</strong> Each traveler sets their own range, rain limit and muggy limit, and gets their own score. A place is only as good as it is for the less happy of you, so the map and the list use the <em>lower</em> of the two scores. The list and the city panel show both scores side by side, and say who would like it and who would not.</p>
+          <p><strong>Two of us.</strong> Each traveler sets their own range, rain limit and muggy limit, and gets their own score. A place is only as good as it is for the less happy of you, so the map and the list use the lower of the two scores. The list and the city panel show both scores side by side, and say who would like it and who would not.</p>
           <p>In the ranked list, ties go first to well-known travel destinations, then to the city whose high is nearest the middle of your range. &ldquo;Best months&rdquo; are the months that score 75 or more.</p>
           <h3>The numbers</h3>
           <ul class="nw-about-list">
@@ -239,7 +233,7 @@
             <li><a href="https://www.ncei.noaa.gov/access/metadata/landing-page/bin/iso?id=gov.noaa.ncdc:C00516" target="_blank" rel="noopener noreferrer">NOAA Global Summary of the Day</a>, 2011&ndash;2020: dew point where no vapour pressure normal exists, and as a last resort the whole record. Public domain.</li>
             <li><a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a> cities over 15,000 people: names, positions, heights and population. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.</li>
             <li><a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth</a> 1:50m countries, via <a href="https://github.com/topojson/world-atlas" target="_blank" rel="noopener noreferrer">world-atlas</a>. Public domain.</li>
-            <li>Built with <a href="https://d3js.org/" target="_blank" rel="noopener noreferrer">D3</a> and <a href="https://github.com/topojson/topojson-client" target="_blank" rel="noopener noreferrer">topojson-client</a> (ISC licenses, in <code>vendor/</code>).</li>
+            <li>Built with <a href="https://d3js.org/" target="_blank" rel="noopener noreferrer">D3</a> and <a href="https://github.com/topojson/topojson-client" target="_blank" rel="noopener noreferrer">topojson-client</a> (ISC licenses, in the vendor folder).</li>
           </ul>
           <h3>Method</h3>
           <p id="method-count">Cities come from GeoNames: hand-picked travel destinations, every capital, then the largest cities in each country, spaced out so that no part of the map crowds out the rest.</p>
@@ -261,7 +255,7 @@
 
   <footer>
     <div class="wrap footer-inner">
-      <p>&copy; 2026 Brendan Pan &nbsp;&middot;&nbsp; Yuna &amp; Leo approved</p>
+      <p>&copy; 2026 Brendan Pan</p>
       <ul class="footer-links">
         <li><a href="mailto:panbrendan@gmail.com">Email</a></li>
         <li><a href="https://github.com/panbrendan" target="_blank" rel="noopener noreferrer">GitHub</a></li>
@@ -270,9 +264,9 @@
     </div>
   </footer>
 
-  <script src="../../js/main.js"></script>
-  <script src="vendor/d3.min.js?v=20261219c"></script>
-  <script src="vendor/topojson-client.min.js?v=20261219c"></script>
-  <script src="app.js?v=20261219c"></script>
+  <script src="../../js/main.js?v=20261219f"></script>
+  <script src="vendor/d3.min.js?v=20261219f"></script>
+  <script src="vendor/topojson-client.min.js?v=20261219f"></script>
+  <script src="app.js?v=20261219f"></script>
 </body>
 </html>

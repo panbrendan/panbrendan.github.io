@@ -11,9 +11,9 @@ python3 -m http.server 8000
 ## Adding a project
 
 Add an entry to `data/projects.json`, in the order you want it shown. Entries with `"featured": true`
-show as app tiles on the home page and as full rows on the Projects page; the rest go under
-"From the archive". The first link is the main one (the App Store, for apps): it's the dark button
-on the Projects page and the pill on the home tile.
+show as rows in the "Apps and games" list on the home page and as full sections on the Projects
+page; the rest go under "Earlier work". The first link is the main one (the App Store, for apps):
+it's the link shown on the home page row, and the first of the links on the Projects page.
 
 ```json
 {
@@ -62,3 +62,122 @@ about 2:1, so 1024x500 store feature graphics fit perfectly. Gallery screenshots
 
 The grid loads thumbnails and the lightbox upgrades to full resolution. If a thumbnail is
 missing, the grid falls back to the full-size file.
+
+## Design
+
+White page, near-black type, one accent colour, and the photos doing the work. The accent is the
+water in the Galápagos photo at the top of the home page. There are no cards, shadows, gradients or
+scroll animations: sections are split by rules (a 1px ink rule above each section title, light
+lines between rows) and white space. Links are underlined; buttons are only for real actions
+(menu, photo filters, lightbox).
+
+Dark mode follows the system setting (`prefers-color-scheme`). There is no theme switch. The old
+switch saved `theme` in `localStorage`; `js/main.js` now deletes that key, and nothing sets
+`data-theme` any more.
+
+### Type
+
+[Schibsted Grotesk](https://fonts.google.com/specimen/Schibsted+Grotesk) for everything, weights
+400 to 700, with Helvetica Neue / Arial as fallbacks. No serif and no webfont mono.
+
+```html
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..700&display=swap" rel="stylesheet">
+```
+
+| Use | Size | Weight |
+| --- | --- | --- |
+| Page title (h1), `--fs-1` | 40 to 52px, line-height 1.05 | 700 |
+| Section title (h2), `--fs-2` | 32 to 38px, line-height 1.05 | 700 |
+| Item name, `--fs-3` | 20px | 700 |
+| Lede, `--fs-lede` | 18px | 400 |
+| Body, `--fs-body` | 17px (16px under 760px), line-height 1.55 | 400 |
+| Small (captions, labels, meta), `--fs-small` | 14px; nothing is smaller | 400 to 500 |
+
+Titles are one colour (`--ink`), sentence case, no italic or coloured words. Small labels are
+sentence case in `--muted`, never monospace or tracked capitals. Keep text blocks under about
+70 characters a line (`max-width: 34em` to `36em`).
+
+### Tokens
+
+All in `:root` in `css/style.css`. The names are the same as before, so the viz pages keep working;
+`--rule`, `--on-accent` and the `--fs-*` sizes are new.
+
+| Token | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `--bg` | `#ffffff` | `#0c1517` | page ground |
+| `--surface` | `#ffffff` | `#122023` | panels, inputs |
+| `--surface-2` | `#f1f2f0` | `#18282b` | image placeholders, quiet fills |
+| `--ink` | `#121212` | `#eef3f2` | titles, main text |
+| `--ink-2` | `#3a3a3a` | `#c3cdcc` | body copy, ledes |
+| `--muted` | `#696969` | `#91a0a1` | captions, labels, meta |
+| `--line` | `#e1e1de` | `#23363a` | light rules between rows, borders |
+| `--rule` | `#121212` | `#7f9193` | the strong rule above section titles |
+| `--accent` | `#0b6e86` | `#52c0d2` | links, active nav, focus ring, list markers |
+| `--on-accent` | `#ffffff` | `#08262c` | text on an accent fill |
+| `--accent-soft` | `#e2eff2` | `#123138` | rare tinted fill (viz only) |
+| `--shadow` | `0 0 0 1px var(--line)` | same | a hairline ring, not a soft shadow |
+| `--shadow-lg` | `0 8px 24px rgba(0,0,0,.14)` | `… .5` | floating things only (tooltips, popovers) |
+| `--font`, `--sans`, `--serif` | Schibsted Grotesk stack | | `--serif` is an alias kept for the viz pages; there is no serif |
+| `--mono` | `ui-monospace, 'SF Mono', Menlo, Consolas, monospace` | | figures in tables, if needed |
+| `--inner` | `1240px` | | max content width |
+| `--gutter` | `clamp(20px, 4vw, 48px)` | | side padding |
+| `--nav-h` | `60px` | | the nav is sticky, solid `--bg`, with a `--line` bottom border |
+| `--r`, `--r-lg` | `3px`, `4px` | | corner radius; photos have none |
+
+Shared classes the viz pages can use: `.wrap`, `.page-head` (h1 plus lede `p`), `.section-head`
+(h2 with an optional link on the right, ink rule above), `.eyebrow` (a small muted sentence-case
+label; the old `.dot` inside it is hidden), `.text-link`, `.plain-link` (ink link with a light
+underline, for names in lists), `.btn`.
+
+### Nav
+
+Paths are for root pages. On a viz page, prefix each `href` with `../../` and put
+`class="active"` on the Data link. `js/main.js` marks the current page and runs the Menu button.
+
+```html
+<nav id="nav" aria-label="Main">
+  <div class="wrap nav-inner">
+    <a href="index.html" class="nav-logo">Brendan Pan</a>
+    <div class="nav-right">
+      <button class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-links">Menu</button>
+      <ul class="nav-links" id="nav-links">
+        <li><a href="about.html">About</a></li>
+        <li><a href="projects.html">Projects</a></li>
+        <li><a href="data.html">Data</a></li>
+        <li><a href="photography.html">Photography</a></li>
+        <li><a href="cats.html">Cats</a></li>
+        <li><a href="contact.html">Contact</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+```
+
+Remove the old theme button (`.theme-toggle`), the `.nav-mark` "B" box, the three-line
+`<span>` hamburger, and the `localStorage` theme `<script>` in `<head>`. The CSS hides the first
+two in the meantime.
+
+### Footer
+
+```html
+<footer>
+  <div class="wrap footer-inner">
+    <p>&copy; 2026 Brendan Pan</p>
+    <ul class="footer-links">
+      <li><a href="mailto:panbrendan@gmail.com">Email</a></li>
+      <li><a href="https://github.com/panbrendan" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+      <li><a href="https://www.linkedin.com/in/brpan/" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
+    </ul>
+  </div>
+</footer>
+```
+
+### Head
+
+```html
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c1517" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230b6e86'/%3E%3Ctext x='16' y='23' font-family='Helvetica,Arial,sans-serif' font-weight='700' font-size='20' fill='%23fff' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E">
+```

@@ -25,7 +25,8 @@ async function open(vp, theme, hash = '') {
     const u = r.url();
     if (!u.startsWith(`http://127.0.0.1:${port}/`) && !u.startsWith('https://fonts.googleapis.com/') && !u.startsWith('https://fonts.gstatic.com/') && !u.startsWith('data:')) external.push(u);
   });
-  await page.evaluateOnNewDocument(t => { try { localStorage.setItem('theme', t); } catch (e) {} }, theme);
+  // no theme switch any more: the page follows the system setting, so emulate it
+  await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: theme }]);
   await page.goto(BASE + hash, { waitUntil: 'networkidle0' });
   await page.waitForFunction(() => document.querySelectorAll('#map-svg circle').length > 500, { timeout: 15000 });
   await sleep(400);
@@ -42,7 +43,13 @@ for (const [label, vp] of [['desktop', { width: 1440, height: 900 }], ['mobile',
     const { page, errors, failed, external } = await open(vp, theme, '#m=5');
     ok(`${tag}: no sideways scroll`, await noSideScroll(page));
     const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    ok(`${tag}: theme applied`, theme === 'dark' ? bg === 'rgb(20, 18, 15)' : bg === 'rgb(246, 241, 233)', bg);
+    ok(`${tag}: color scheme applied`, theme === 'dark' ? bg === 'rgb(12, 21, 23)' : bg === 'rgb(255, 255, 255)', bg);
+    const fonts = await page.evaluate(() => [...new Set([...document.querySelectorAll('body *')].map(e => getComputedStyle(e).fontFamily.split(',')[0].trim()))]);
+    ok(`${tag}: one typeface (Schibsted Grotesk)`, fonts.every(f => /Schibsted Grotesk/.test(f)), fonts.join(' | '));
+    const small = await page.evaluate(() => [...document.querySelectorAll('.nw *')].filter(e => e.childNodes.length && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && e.getClientRects().length && parseFloat(getComputedStyle(e).fontSize) < 13.9).map(e => e.className.baseVal ?? e.className).slice(0, 5));
+    ok(`${tag}: no text under 14px`, small.length === 0, small.join(' | '));
+    const caps = await page.evaluate(() => [...document.querySelectorAll('.nw *')].filter(e => getComputedStyle(e).textTransform === 'uppercase').length);
+    ok(`${tag}: no all-caps labels`, caps === 0, `${caps} elements`);
     await page.screenshot({ path: `${shots}/${tag}.png`, fullPage: false });
     await page.screenshot({ path: `${shots}/${tag}-full.png`, fullPage: true });
 

@@ -233,7 +233,7 @@
     const g = n => cs.getPropertyValue(n).trim();
     C = {
       out: g('--er-out'), low: g('--er-low'), up: g('--er-up'), open: g('--er-open'),
-      gold: g('--er-gold'), ink: g('--ink'), muted: g('--er-tick'), surface: g('--surface'),
+      gold: g('--er-gold'), ink: g('--ink'), muted: g('--er-tick'), surface: g('--bg'),
       grid: g('--er-grid'), axis: g('--er-axis'),
       heat: HEAT_BINS.map(b => g(b.v)),
       lensHeat: LENS_BINS.map(b => g(b.v)),
@@ -249,7 +249,7 @@
     for (let i = 0; i < list.length; i++) {
       let j = i;
       while (j + 1 < list.length && list[j + 1] === list[j] + 1) j++;
-      out.push(j > i ? list[i] + '\u2013' + list[j] : String(list[i]));
+      out.push(j > i ? list[i] + '\u2060\u2013\u2060' + list[j] : String(list[i]));
       i = j;
     }
     return out;
@@ -263,7 +263,7 @@
     if (isLens()) return renderAnswerLens();
     const s = R.summary, P = S.p, L = S.n;
     const main = $('answer-main'), sub = $('answer-sub');
-    const range = s.firstCounted + '\u2013' + s.lastCounted;
+    const range = s.firstCounted + '\u2060\u2013\u2060' + s.lastCounted;
     main.textContent = '';
     const b = document.createElement('b');
     if (S.rule === 'percent') {
@@ -297,11 +297,11 @@
     ['k-success', 'k-swr', 'k-worst', 'k-low', 'k-median', 'k-div'].forEach((id, i) => { $(id + '-label').textContent = KPI_LABELS[S.lens][i]; });
     $('lede').textContent = 'Each line is someone who retired in a different year with the same savings and the same plan. ' + (isLens()
       ? 'In the dividend lens, each line shows how much of that year\u2019s spending the stock dividends alone paid.'
-      : 'Red lines ran out of money. Change the plan and watch 150 years of markets replay it.');
+      : 'Red lines ran out of money. Change the plan to see how each one would have done.');
     $('paths-legend').hidden = isLens();
     $('lens-legend').hidden = !isLens();
     if (isLens()) return renderKpisLens();
-    $('paths-title').textContent = 'What the money would buy, year by year';
+    $('paths-title').textContent = 'Portfolio value after inflation';
     const s = R.summary, P = S.p, L = S.n;
     const set = (id, v, sub) => { $(id).textContent = v; $(id + '-sub').textContent = sub; };
     const share = s.failed === 0 ? 1 : Math.min(0.99, (s.count - s.failed) / s.count);
@@ -329,8 +329,8 @@
     R.runs.forEach(r => counts[r.outcome]++);
     $('lg-out').textContent = counts.out; $('lg-low').textContent = counts.low;
     $('lg-up').textContent = counts.up; $('lg-open').textContent = counts.open;
-    $('paths-sub').textContent = 'Portfolio value after inflation, one line per start year (' + D.firstYear + '\u2013' +
-      R.runs[R.runs.length - 1].year + '). Dashed line: your ' + usd(P) + ' start.';
+    $('paths-sub').textContent = 'One line per start year (' + D.firstYear + '\u2013' +
+      R.runs[R.runs.length - 1].year + '), in today\u2019s dollars. Dashed line: your ' + usd(P) + ' start.';
   }
 
   function runSentence(run) {
@@ -407,7 +407,7 @@
   function pathsGeom() {
     const w = pathsBox.clientWidth, h = pathsBox.clientHeight;
     const narrow = w < 520;
-    const m = { l: narrow ? 42 : 54, r: narrow ? 12 : 22, t: 14, b: 44 };
+    const m = { l: narrow ? 48 : 58, r: narrow ? 12 : 22, t: 14, b: 44 };
     const iw = Math.max(10, w - m.l - m.r), ih = Math.max(10, h - m.t - m.b);
     const L = S.n, ymax = pathsYMax();
     return {
@@ -687,7 +687,7 @@
   function renderKpisLens() {
     const Z = R.lens, s = R.summary, P = S.p, L = S.n;
     const set = (id, v, sub) => { $(id).textContent = v; $(id + '-sub').textContent = sub; };
-    $('paths-title').textContent = 'How much of each year\u2019s spending dividends paid';
+    $('paths-title').textContent = 'Share of each year\u2019s spending paid by dividends';
     set('k-success', pct(Z.shareCovered), Z.yearsCovered.toLocaleString('en-US') + ' of ' + Z.yearsTotal.toLocaleString('en-US') +
       ' retirement years (' + s.count + ' start years \u00d7 ' + L + ').');
     set('k-swr', isFinite(Z.typical) ? pct(Z.typical) : '\u2013', 'of the spending in a typical year, for the median start year.');
@@ -724,7 +724,7 @@
   function lensGeom() {
     const w = pathsBox.clientWidth, h = pathsBox.clientHeight;
     const narrow = w < 520;
-    const m = { l: narrow ? 42 : 54, r: narrow ? 12 : 22, t: 14, b: 44 };
+    const m = { l: narrow ? 48 : 58, r: narrow ? 12 : 22, t: 14, b: 44 };
     const iw = Math.max(10, w - m.l - m.r), ih = Math.max(10, h - m.t - m.b);
     const L = S.n;
     const maxes = R.runs.map(r => { let mx = 0; for (let k = 0; k < r.years; k++) if (r.div[k] > mx) mx = r.div[k]; return mx; }).sort((a, b) => a - b);
@@ -846,7 +846,7 @@
   function renderYield() {
     const w = divBox.clientWidth, h = divBox.clientHeight;
     const narrow = pathsBox.clientWidth < 520;
-    const m = { l: narrow ? 42 : 54, r: narrow ? 12 : 22, t: 12, b: 22 };
+    const m = { l: narrow ? 48 : 58, r: narrow ? 12 : 22, t: 12, b: 22 };
     const iw = w - m.l - m.r, ih = h - m.t - m.b;
     const need = neededYield(), ys = yieldStats(need);
     let top = 0; for (const p of yields) top = Math.max(top, p.v);
@@ -957,11 +957,11 @@
     $('yield-legend').hidden = !isLens();
     $('lens-note').hidden = !isLens();
     if (isLens()) return renderYield();
-    $('div-title').textContent = 'How much of the spending dividends alone would have paid';
+    $('div-title').textContent = 'Share of spending paid by dividends';
     divSvg.setAttribute('aria-label', 'Share of spending paid by dividends');
     const w = divBox.clientWidth, h = divBox.clientHeight;
     const narrow = pathsBox.clientWidth < 520;
-    const m = { l: narrow ? 42 : 54, r: narrow ? 12 : 22, t: 10, b: 22 };
+    const m = { l: narrow ? 48 : 58, r: narrow ? 12 : 22, t: 10, b: 22 };
     const iw = w - m.l - m.r, ih = h - m.t - m.b, L = S.n;
     const bands = divBands();
     const run = selRun();
@@ -1067,7 +1067,7 @@
   function heatGeom() {
     const w = heatBox.clientWidth;
     const narrow = w < 560;
-    const m = { l: narrow ? 36 : 46, r: narrow ? 6 : 10, t: 22, b: 26 };
+    const m = { l: narrow ? 40 : 50, r: narrow ? 6 : 10, t: 26, b: 30 };
     const rows = RATES.length, cols = H.years.length;
     const rh = narrow ? 8 : 11;
     const iw = w - m.l - m.r, ih = rows * rh;
@@ -1112,7 +1112,6 @@
       const yy = G.m.t + (G.rows - 1 - fi) * G.rh + G.rh / 2 - 0.5;
       el('line', { x1: G.m.l, x2: G.m.l + G.iw, y1: yy, y2: yy, stroke: C.ink, 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }, g);
       el('path', { d: 'M' + (G.m.l - 2) + ' ' + yy + 'l-6 -4.5v9z', fill: C.ink }, g);
-      svgText(g, G.m.l + G.iw, G.m.t - 7, 'Dashed line: your ' + rateTxt(S.r), { 'text-anchor': 'end', class: 't-label' });
     }
     const run = selRun();
     if (run && run.counted) {
@@ -1152,8 +1151,8 @@
     } else tip.hidden = true;
     renderHeat.geom = G;
     if (renderHeat.legendFor !== S.lens) { renderHeatLegend(); renderHeat.legendFor = S.lens; }
-    $('heat-eyebrow').textContent = lens ? 'Which eras paid their way' : 'Which eras were hard';
-    $('heat-title').textContent = lens ? 'Where dividends alone would have paid the bills' : 'Every start year at every spending rate';
+    $('heat-rate-label').textContent = 'Your rate (' + rateTxt(S.r) + ')';
+    $('heat-title').textContent = lens ? 'Years paid by dividends, by start year and rate' : 'Every start year at every spending rate';
     $('heat-sub').textContent = (lens ? 'Color: the share of each retirement\u2019s years in which stock dividends paid all of the spending. ' : '') +
       'Each column is a start year (' + first + '\u2013' + last + '), each row a first-year spending rate. Same mix, length, fee and rule as above: ' +
       S.s + '/' + (100 - S.s) + ', ' + S.n + ' years, ' + S.f.toFixed(2) + '% fee, ' + ({ constant: 'same real amount', percent: '% of portfolio', guardrails: 'guardrails' })[S.rule] + '.';
@@ -1216,6 +1215,11 @@
       li.append(k, document.createTextNode(b.label));
       ul.appendChild(li);
     });
+    const li = document.createElement('li');
+    const k = document.createElement('span'); k.className = 'key key-dash'; k.style.setProperty('--k', 'var(--ink)');
+    const t = document.createElement('span'); t.id = 'heat-rate-label';
+    li.append(k, t);
+    ul.appendChild(li);
   }
 
   /* ── Tables ─────────────────────────────────────────── */
@@ -1433,7 +1437,6 @@
 
   function watchTheme() {
     const redo = () => { readColors(); schedule(); };
-    new MutationObserver(redo).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redo);
   }
 
@@ -1469,7 +1472,7 @@
     root.classList.add('is-ready');
   }
 
-  fetch('data/history.json')
+  fetch('data/history.json?v=20261219f')
     .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(init)
     .catch(err => {

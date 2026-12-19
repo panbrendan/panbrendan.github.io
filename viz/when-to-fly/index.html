@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>When to fly | Brendan Pan</title>
   <meta name="description" content="The chance a U.S. flight leaves 30+ minutes late or is canceled, by airport, airline, departure hour and month. Free, from every domestic flight the big U.S. airlines flew from November 2024 to October 2026.">
-  <meta name="theme-color" content="#f6f1e9" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#14120f" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0c1517" media="(prefers-color-scheme: dark)">
   <link rel="canonical" href="https://panbrendan.github.io/viz/when-to-fly/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Brendan Pan">
@@ -21,41 +21,36 @@
   <meta name="twitter:title" content="When to fly">
   <meta name="twitter:description" content="The chance a U.S. flight leaves 30+ minutes late or is canceled, by airport, airline, departure hour and month.">
   <meta name="twitter:image" content="https://panbrendan.github.io/viz/when-to-fly/card.jpg">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231d1a16'/%3E%3Ctext x='16' y='22' font-family='Georgia,serif' font-style='italic' font-size='17' fill='%23f6f1e9' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E">
-  <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230b6e86'/%3E%3Ctext x='16' y='23' font-family='Helvetica,Arial,sans-serif' font-weight='700' font-size='20' fill='%23fff' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../css/style.css">
-  <link rel="stylesheet" href="style.css?v=20261219e">
-  <link rel="preload" href="data/index.json?v=20261219e" as="fetch" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../css/style.css?v=20261219f">
+  <link rel="stylesheet" href="style.css?v=20261219f">
+  <link rel="preload" href="data/index.json?v=20261219f" as="fetch" crossorigin>
 </head>
 <body>
 
-  <nav id="nav">
+  <nav id="nav" aria-label="Main">
     <div class="wrap nav-inner">
-      <a href="../../index.html" class="nav-logo"><span class="nav-mark">B</span>Brendan Pan</a>
+      <a href="../../index.html" class="nav-logo">Brendan Pan</a>
       <div class="nav-right">
+        <button class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-links">Menu</button>
         <ul class="nav-links" id="nav-links">
-        <li><a href="../../about.html">About</a></li>
-        <li><a href="../../projects.html">Projects</a></li>
-        <li><a href="../../data.html" class="active" aria-current="page">Data</a></li>
-        <li><a href="../../photography.html">Photography</a></li>
-        <li><a href="../../cats.html">Cats</a></li>
-        <li><a href="../../contact.html">Contact</a></li>
+          <li><a href="../../about.html">About</a></li>
+          <li><a href="../../projects.html">Projects</a></li>
+          <li><a href="../../data.html" class="active" aria-current="page">Data</a></li>
+          <li><a href="../../photography.html">Photography</a></li>
+          <li><a href="../../cats.html">Cats</a></li>
+          <li><a href="../../contact.html">Contact</a></li>
         </ul>
-        <button class="icon-btn theme-toggle" id="theme-toggle" aria-label="Toggle dark mode"><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
-        <button class="icon-btn nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false">
-          <span></span><span></span><span></span>
-        </button>
       </div>
     </div>
   </nav>
 
   <main class="wf" id="wf">
-    <header class="wrap wf-head">
-      <p class="eyebrow"><span class="dot"></span><a href="../../data.html">Data</a> &middot; Travel</p>
-      <h1>When to <em>fly</em></h1>
+    <header class="wrap page-head wf-head">
+      <h1>When to fly</h1>
       <p class="wf-lede">The chance a flight leaves 30+ minutes late or is canceled at any of <span id="lede-n">372</span> U.S. airports, by airline, departure hour and month. Counted from every domestic flight the large U.S. airlines flew from <span id="lede-range">November 2024 to October 2026</span>.</p>
     </header>
 
@@ -238,13 +233,12 @@
         </details>
       </figure>
 
-      <p class="wf-note">Past results, not a forecast. Weather, schedules and airlines change, and one bad storm can move a month. Use it to tilt the odds when you book, not to promise anything.</p>
+      <p class="wf-note">These are past results, not a forecast. Weather, schedules and airlines change, and one storm can change a month.</p>
     </section>
 
     <section class="wrap wf-about" id="about-data" aria-labelledby="about-title">
       <div class="section-head">
         <div>
-          <p class="eyebrow">Method</p>
           <h2 id="about-title">About the data</h2>
         </div>
       </div>
@@ -252,10 +246,10 @@
         <div class="about-block">
           <h3>Sources</h3>
           <ul>
-            <li><strong>U.S. Bureau of Transportation Statistics, <a class="text-link" href="https://www.transtats.bts.gov/Fields.asp?gnoyr_VQ=FGK" target="_blank" rel="noopener noreferrer">Marketing Carrier On-Time Performance <span class="arrow-ne">&nearr;</span></a></strong> (Beginning January 2018). One row per scheduled domestic flight, <span id="src-months">24 monthly files, November 2024 to October 2026</span>, <span id="src-rows">about 14 million flights</span>. A U.S. government work in the public domain.</li>
-            <li><strong><a class="text-link" href="https://ourairports.com/data/" target="_blank" rel="noopener noreferrer">OurAirports <span class="arrow-ne">&nearr;</span></a></strong> <code>airports.csv</code> for airport names and locations. Public domain.</li>
+            <li><strong>U.S. Bureau of Transportation Statistics, <a class="text-link" href="https://www.transtats.bts.gov/Fields.asp?gnoyr_VQ=FGK" target="_blank" rel="noopener noreferrer">Marketing Carrier On-Time Performance</a></strong> (Beginning January 2018). One row per scheduled domestic flight, <span id="src-months">24 monthly files, November 2024 to October 2026</span>, <span id="src-rows">about 14 million flights</span>. A U.S. government work in the public domain.</li>
+            <li><strong><a class="text-link" href="https://ourairports.com/data/" target="_blank" rel="noopener noreferrer">OurAirports</a></strong> <code>airports.csv</code> for airport names and locations. Public domain.</li>
             <li><strong>BTS carrier code lookup</strong> (<code>L_UNIQUE_CARRIERS</code>) for airline names, and BTS&rsquo;s city names for each airport.</li>
-            <li><strong>Map:</strong> <a class="text-link" href="https://github.com/topojson/us-atlas" target="_blank" rel="noopener noreferrer">us-atlas <span class="arrow-ne">&nearr;</span></a> state shapes (from the U.S. Census Bureau&rsquo;s cartographic boundary files, ISC license), drawn with <a class="text-link" href="https://d3js.org/" target="_blank" rel="noopener noreferrer">d3 <span class="arrow-ne">&nearr;</span></a> and topojson-client (ISC). All copies are on this site, with their licenses.</li>
+            <li><strong>Map:</strong> <a class="text-link" href="https://github.com/topojson/us-atlas" target="_blank" rel="noopener noreferrer">us-atlas</a> state shapes (from the U.S. Census Bureau&rsquo;s cartographic boundary files, ISC license), drawn with <a class="text-link" href="https://d3js.org/" target="_blank" rel="noopener noreferrer">d3</a> and topojson-client (ISC). All copies are on this site, with their licenses.</li>
           </ul>
           <p class="about-small" id="data-range"></p>
         </div>
@@ -308,7 +302,7 @@
 
   <footer>
     <div class="wrap footer-inner">
-      <p>&copy; 2026 Brendan Pan &nbsp;&middot;&nbsp; Yuna &amp; Leo approved</p>
+      <p>&copy; 2026 Brendan Pan</p>
       <ul class="footer-links">
         <li><a href="mailto:panbrendan@gmail.com">Email</a></li>
         <li><a href="https://github.com/panbrendan" target="_blank" rel="noopener noreferrer">GitHub</a></li>
@@ -317,9 +311,9 @@
     </div>
   </footer>
 
-  <script src="../../js/main.js"></script>
-  <script src="vendor/d3.min.js?v=20261219e" defer></script>
-  <script src="vendor/topojson-client.min.js?v=20261219e" defer></script>
-  <script src="app.js?v=20261219e" defer></script>
+  <script src="../../js/main.js?v=20261219f"></script>
+  <script src="vendor/d3.min.js?v=20261219f" defer></script>
+  <script src="vendor/topojson-client.min.js?v=20261219f" defer></script>
+  <script src="app.js?v=20261219f" defer></script>
 </body>
 </html>

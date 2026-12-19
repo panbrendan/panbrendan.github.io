@@ -131,19 +131,26 @@ For comparison, 1966: covered 0 of 30, typical 28%, start yield 2.94%.
 - Paths + stats for every start year: 0.5 ms.
 - Heatmap (29 rates x every start year): 2.6 ms.
 
-## 9. Browser checks (Puppeteer, added by hand, 2026-12-19)
+## 9. Browser checks (Puppeteer, added by hand, 2026-12-19, after the site redesign)
 
 Served from the repo root with `python3 -m http.server`, Chrome headless via Puppeteer, each page in a fresh
-browser context (so no theme leaks between pages): 102 checks, all passed.
+browser context: 111 checks, all passed.
 
-- Total return view and dividend lens, each at 1440 px and 390 px, light and dark (theme confirmed from the
-  rendered background): no console errors or warnings, no failed requests, no sideways scroll, and no
-  requests outside this folder, the site's CSS/JS and Google Fonts.
+- Total return view and dividend lens, each at 1440 px and 390 px, light and dark. The scheme comes only from
+  emulated `prefers-color-scheme` (there is no theme switch and nothing sets `data-theme`); the test confirms
+  the rendered ground (#ffffff / #0c1517) and that switching the system scheme repaints the page.
+- No console errors or warnings, no failed requests, no sideways scroll, only Schibsted Grotesk loaded, no
+  visible text under 14px, and no requests outside this folder, the site's CSS/JS and Google Fonts.
 - Inputs: the rate slider, typed spending (rate follows), the rule switch, length, mix, fee, the lens toggle.
-- Highlight: story chips, tap and click on a line, arrow keys on the focused chart, the year menu, in both views.
+- Highlight: story buttons, tap and click on a line, arrow keys on the focused chart, the year menu, in both views.
 - Heatmap: hover tooltip, click sets year and rate, arrow-key cursor with a tooltip, in both views.
 - Hash restore: `#p=500000&r=3.5&n=40&s=80&f=0.5&rule=guardrails&y=1929` (390 px, dark, reduced motion)
   and `#p=750000&r=3&n=30&s=100&f=0&rule=constant&y=1950&lens=div` restore every input, the view and the year.
 - Speed, input to finished redraw (simulation, both charts, heatmap, open tables):
-  1440 px mean 13.7 ms, worst 15.9 ms; 390 px with 4x CPU throttling mean 51.8 ms, worst 58.1 ms
-  (dividend lens: mean 34.9 ms, worst 37.0 ms).
+  1440 px mean 12.2 ms, worst 12.9 ms; 390 px with 4x CPU throttling mean 51.7 ms, worst 54.7 ms
+  (dividend lens: mean 35.6 ms, worst 52.1 ms).
+
+Palettes re-checked on the new grounds (light #ffffff, dark #0c1517) with the dataviz validator: outcome
+lines (all-pairs) PASS, with one contrast WARN in light mode (#3ca8bc 2.79:1, relieved by the legend, tooltip
+and table view); both heatmap arms, the lens line ramp and the re-stepped lens heatmap ramp PASS as ordinal
+ramps in both modes.

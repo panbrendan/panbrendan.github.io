@@ -5,80 +5,67 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Data | Brendan Pan</title>
   <meta name="description" content="Free interactive data tools by Brendan Pan: find where the weather is nice in any month, see how a retirement would have lasted in every year since 1871, and check the odds that your flight leaves late.">
-  <meta name="theme-color" content="#f6f1e9" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#14120f" media="(prefers-color-scheme: dark)">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231d1a16'/%3E%3Ctext x='16' y='22' font-family='Georgia,serif' font-style='italic' font-size='17' fill='%23f6f1e9' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E">
-  <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0c1517" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230b6e86'/%3E%3Ctext x='16' y='23' font-family='Helvetica,Arial,sans-serif' font-weight='700' font-size='20' fill='%23fff' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=20261219f">
 </head>
 <body>
 
-  <nav id="nav">
+  <nav id="nav" aria-label="Main">
     <div class="wrap nav-inner">
-      <a href="index.html" class="nav-logo"><span class="nav-mark">B</span>Brendan Pan</a>
+      <a href="index.html" class="nav-logo">Brendan Pan</a>
       <div class="nav-right">
+        <button class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-links">Menu</button>
         <ul class="nav-links" id="nav-links">
-        <li><a href="about.html">About</a></li>
-        <li><a href="projects.html">Projects</a></li>
-        <li><a href="data.html">Data</a></li>
-        <li><a href="photography.html">Photography</a></li>
-        <li><a href="cats.html">Cats</a></li>
-        <li><a href="contact.html">Contact</a></li>
+          <li><a href="about.html">About</a></li>
+          <li><a href="projects.html">Projects</a></li>
+          <li><a href="data.html">Data</a></li>
+          <li><a href="photography.html">Photography</a></li>
+          <li><a href="cats.html">Cats</a></li>
+          <li><a href="contact.html">Contact</a></li>
         </ul>
-        <button class="icon-btn theme-toggle" id="theme-toggle" aria-label="Toggle dark mode"><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
-        <button class="icon-btn nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false">
-          <span></span><span></span><span></span>
-        </button>
       </div>
     </div>
   </nav>
 
   <main>
     <header class="wrap page-head">
-      <p class="eyebrow"><span class="dot"></span>Data</p>
-      <h1>Free tools, <em>open data.</em></h1>
-      <p>Interactive pages built from public datasets. They are free, they need no sign-up, and they run in your browser. Every page lists its sources and how the numbers were made.</p>
+      <h1>Data</h1>
+      <p>Interactive pages I built from public datasets. They are free, need no sign-up and run in your browser. Each page lists its sources and how I made the numbers.</p>
     </header>
 
     <section class="wrap">
-      <div class="viz-grid">
-        <a class="viz-card reveal" href="viz/nice-weather/">
-          <div class="viz-card-media"><img src="viz/nice-weather/card.jpg" alt="World map with cities colored by how pleasant the weather is in the chosen month" loading="lazy" width="1200" height="630"></div>
-          <div class="viz-card-body">
-            <p class="viz-card-kicker">Travel &middot; Climate</p>
-            <h2>Nice Weather Finder</h2>
-            <p>Where in the world is the weather pleasant in the month you can travel? Set your own idea of "nice", then find the best month for any city.</p>
-            <span class="viz-card-go">Open the map <span class="arrow">&rarr;</span></span>
-          </div>
-        </a>
-        <a class="viz-card reveal" href="viz/every-retirement/">
-          <div class="viz-card-media"><img src="viz/every-retirement/card.jpg" alt="Lines for every historical retirement start year, colored by whether the money lasted" loading="lazy" width="1200" height="630"></div>
-          <div class="viz-card-body">
-            <p class="viz-card-kicker">Money &middot; History</p>
-            <h2>Every Retirement Since 1871</h2>
-            <p>Pick a spending rate and a stock and bond mix, and see how the money would have lasted for each start year in U.S. market history.</p>
-            <span class="viz-card-go">Run the history <span class="arrow">&rarr;</span></span>
-          </div>
-        </a>
-        <a class="viz-card reveal" href="viz/when-to-fly/">
-          <div class="viz-card-media"><img src="viz/when-to-fly/card.jpg" alt="Heatmap of flight delay odds by departure hour and month at one airport" loading="lazy" width="1200" height="630"></div>
-          <div class="viz-card-body">
-            <p class="viz-card-kicker">Travel &middot; Airlines</p>
-            <h2>When to Fly</h2>
-            <p>The odds that your flight leaves late or is canceled, by airport, airline, departure hour and month, from two years of U.S. flight records.</p>
-            <span class="viz-card-go">Check your airport <span class="arrow">&rarr;</span></span>
-          </div>
-        </a>
-      </div>
+      <article class="viz-row">
+        <a href="viz/nice-weather/"><img src="viz/nice-weather/card.jpg" alt="World map with cities colored by how pleasant the weather is in the chosen month" loading="lazy" width="1200" height="630"></a>
+        <div>
+          <h2><a class="plain-link" href="viz/nice-weather/">Nice Weather Finder</a></h2>
+          <p>Where in the world is the weather pleasant in the month you can travel? Set your own idea of &ldquo;nice&rdquo;, then find the best month for any city.</p>
+        </div>
+      </article>
+      <article class="viz-row">
+        <a href="viz/every-retirement/"><img src="viz/every-retirement/card.jpg" alt="Lines for every historical retirement start year, colored by whether the money lasted" loading="lazy" width="1200" height="630"></a>
+        <div>
+          <h2><a class="plain-link" href="viz/every-retirement/">Every Retirement Since 1871</a></h2>
+          <p>Pick a spending rate and a stock and bond mix, and see how the money would have lasted for each start year in U.S. market history.</p>
+        </div>
+      </article>
+      <article class="viz-row">
+        <a href="viz/when-to-fly/"><img src="viz/when-to-fly/card.jpg" alt="Heatmap of flight delay odds by departure hour and month at one airport" loading="lazy" width="1200" height="630"></a>
+        <div>
+          <h2><a class="plain-link" href="viz/when-to-fly/">When to Fly</a></h2>
+          <p>The odds that your flight leaves late or is canceled, by airport, airline, departure hour and month, from two years of U.S. flight records.</p>
+        </div>
+      </article>
     </section>
   </main>
 
   <footer>
     <div class="wrap footer-inner">
-      <p>&copy; 2026 Brendan Pan &nbsp;&middot;&nbsp; Yuna &amp; Leo approved</p>
+      <p>&copy; 2026 Brendan Pan</p>
       <ul class="footer-links">
         <li><a href="mailto:panbrendan@gmail.com">Email</a></li>
         <li><a href="https://github.com/panbrendan" target="_blank" rel="noopener noreferrer">GitHub</a></li>
@@ -87,6 +74,6 @@
     </div>
   </footer>
 
-  <script src="js/main.js"></script>
+  <script src="js/main.js?v=20261219f"></script>
 </body>
 </html>

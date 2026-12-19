@@ -17,14 +17,17 @@ function buildFilters(albums) {
     btn.className = 'filter-btn';
     btn.dataset.filter = album.directory;
     btn.textContent = album.name;
+    btn.setAttribute('aria-pressed', 'false');
     nav.appendChild(btn);
   });
 
   nav.addEventListener('click', e => {
     const btn = e.target.closest('.filter-btn');
     if (!btn) return;
-    nav.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
+    nav.querySelectorAll('.filter-btn').forEach(b => {
+      b.classList.toggle('active', b === btn);
+      b.setAttribute('aria-pressed', b === btn);
+    });
     filterAlbums(btn.dataset.filter);
   });
 }
@@ -69,16 +72,19 @@ function buildGallery(albums) {
 
       const item = document.createElement('button');
       item.className = 'photo-item';
+      item.type = 'button';
       item.setAttribute('aria-label', `Open ${caption}`);
+
+      // The frame holds a 4:3 placeholder, then takes the photo's own shape for the masonry columns
+      const frame = document.createElement('span');
+      frame.className = 'photo-frame';
 
       const img = document.createElement('img');
       img.alt = caption;
       img.loading = 'lazy';
       img.decoding = 'async';
-      // Tiles hold a 4:3 placeholder, then take the photo's own shape for the masonry columns
       const onLoad = () => {
-        item.style.aspectRatio = `${img.naturalWidth} / ${img.naturalHeight}`;
-        img.classList.add('loaded');
+        frame.style.aspectRatio = `${img.naturalWidth} / ${img.naturalHeight}`;
       };
       img.addEventListener('load', onLoad);
       // Fall back to the full-size image if no thumbnail was generated
@@ -90,7 +96,8 @@ function buildGallery(albums) {
       cap.className = 'cap';
       cap.textContent = caption;
 
-      item.append(img, cap);
+      frame.append(img);
+      item.append(frame, cap);
       item.addEventListener('click', () => openLightbox(index));
       grid.appendChild(item);
     });
@@ -119,7 +126,10 @@ function initLightbox() {
   });
 }
 
+let opener = null;
+
 function openLightbox(index) {
+  opener = document.activeElement;
   currentIndex = index;
   const lb = document.getElementById('lightbox');
   lb.classList.add('open');
@@ -134,6 +144,7 @@ function closeLightbox() {
   lb.classList.remove('open');
   lb.setAttribute('aria-hidden', 'true');
   document.body.style.overflow = '';
+  if (opener) opener.focus();
 }
 
 function navigate(dir) {

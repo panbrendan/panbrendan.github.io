@@ -35,21 +35,23 @@ function hexToOklch(hex) {
 // Score ramp: one hue (verdigris teal), four ordered steps. Light mode runs light->dark,
 // dark mode flips the anchor so "more" is always further from the surface.
 const HUE = 182;
+// Grounds since the 2026-12-19 restyle: page #ffffff / #0c1517, map land #e9ece9 / #1b2c2f.
 const ramp = {
   light: [[0.70, 0.085], [0.60, 0.095], [0.50, 0.090], [0.40, 0.075]],
-  dark: [[0.44, 0.070], [0.56, 0.090], [0.68, 0.100], [0.80, 0.095]],
+  dark: [[0.53, 0.080], [0.63, 0.095], [0.73, 0.100], [0.83, 0.090]],
 };
 for (const mode of ["light", "dark"]) {
   console.log(`score ramp ${mode}:`, ramp[mode].map(([L, C]) => oklchToHex(L, C, HUE)).join(","));
 }
-// Two single-series chart colors for the city panel: temperature (the site's terracotta
-// family) and rain (a slate blue).
+// Two single-series chart colors for the city panel: temperature (terracotta) and rain
+// (blue). Rain sits apart in lightness from the site accent (#0b6e86 / #52c0d2), so a rain
+// bar never reads as a link color: normal-vision ΔE 17.5 light, 20.8 dark.
 const series = {
-  light: [[0.56, 0.14, 40], [0.55, 0.125, 245]],
-  dark: [[0.68, 0.13, 42], [0.66, 0.115, 245]],
+  light: [[0.56, 0.14, 40], [0.66, 0.13, 250]],
+  dark: [[0.68, 0.13, 42], [0.56, 0.13, 250]],
 };
 for (const mode of ["light", "dark"]) {
   console.log(`series ${mode}:`, series[mode].map(([L, C, h]) => oklchToHex(L, C, h)).join(","));
 }
-console.log("site accent light", hexToOklch("#c0532e").map((v) => v.toFixed(3)).join(" "));
-console.log("site accent dark", hexToOklch("#e9825c").map((v) => v.toFixed(3)).join(" "));
+console.log("site accent light", hexToOklch("#0b6e86").map((v) => v.toFixed(3)).join(" "));
+console.log("site accent dark", hexToOklch("#52c0d2").map((v) => v.toFixed(3)).join(" "));

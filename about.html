@@ -4,82 +4,70 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>About | Brendan Pan</title>
-  <meta name="description" content="Brendan Pan: maker of small apps and games, photographer, and collector of hobbies.">
-  <meta name="theme-color" content="#f6f1e9" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#14120f" media="(prefers-color-scheme: dark)">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231d1a16'/%3E%3Ctext x='16' y='22' font-family='Georgia,serif' font-style='italic' font-size='17' fill='%23f6f1e9' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E">
-  <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+  <meta name="description" content="About Brendan Pan: he makes small apps and games, takes photos, plays tennis and pickleball, and lives with Lei and two cats.">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0c1517" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230b6e86'/%3E%3Ctext x='16' y='23' font-family='Helvetica,Arial,sans-serif' font-weight='700' font-size='20' fill='%23fff' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=20261219f">
 </head>
 <body>
 
-  <nav id="nav">
+  <nav id="nav" aria-label="Main">
     <div class="wrap nav-inner">
-      <a href="index.html" class="nav-logo"><span class="nav-mark">B</span>Brendan Pan</a>
+      <a href="index.html" class="nav-logo">Brendan Pan</a>
       <div class="nav-right">
+        <button class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-links">Menu</button>
         <ul class="nav-links" id="nav-links">
-        <li><a href="about.html">About</a></li>
-        <li><a href="projects.html">Projects</a></li>
-        <li><a href="data.html">Data</a></li>
-        <li><a href="photography.html">Photography</a></li>
-        <li><a href="cats.html">Cats</a></li>
-        <li><a href="contact.html">Contact</a></li>
+          <li><a href="about.html">About</a></li>
+          <li><a href="projects.html">Projects</a></li>
+          <li><a href="data.html">Data</a></li>
+          <li><a href="photography.html">Photography</a></li>
+          <li><a href="cats.html">Cats</a></li>
+          <li><a href="contact.html">Contact</a></li>
         </ul>
-        <button class="icon-btn theme-toggle" id="theme-toggle" aria-label="Toggle dark mode"><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
-        <button class="icon-btn nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false">
-          <span></span><span></span><span></span>
-        </button>
       </div>
     </div>
   </nav>
 
   <main>
     <header class="wrap page-head">
-      <p class="eyebrow"><span class="dot"></span>About</p>
-      <h1>A lot of interests, <em>not enough hours.</em></h1>
-      <p>App and game maker, photographer, tennis regular, and occasional violinist.</p>
+      <h1>About</h1>
     </header>
 
     <div class="wrap about-grid">
-      <dl class="about-aside reveal">
-        <div class="fact"><dt>Lately</dt><dd>Making apps &amp; games</dd></div>
-        <div class="fact"><dt>Household</dt><dd>Lei, Yuna &amp; Leo</dd></div>
-        <div class="fact"><dt>On the court</dt><dd>Tennis &amp; pickleball</dd></div>
-        <div class="fact"><dt>Always up for</dt><dd>Travel and spicy food</dd></div>
-      </dl>
-      <div class="prose reveal">
+      <div class="prose">
         <p>Hi, I&rsquo;m Brendan. I have way too many hobbies and not nearly enough hours in the day, and they sprawl pretty far: gaming, anime, AI, card games, board games, tennis, pickleball, photography, and a violin that deserves more practice than it gets.</p>
-        <p>I live with my wife Lei, and together we travel whenever we can and eat spicy food at every opportunity. We also share our home with two cats, Yuna and Leo, who spend a suspicious amount of time doing absolutely nothing productive.</p>
-        <p>Most of my spare hours lately go into small apps and games, from a nonogram puzzle that weaves into cloth to a hot spring full of capybaras. <a href="projects.html" class="text-link">Eight of them are out now</a>. They&rsquo;re where I get to play with AI, pixel art, sound, and whatever else I&rsquo;m curious about that month. This site is a place to collect some of what I make and where I go.</p>
+        <p>I live with my wife Lei, and together we travel whenever we can and eat spicy food at every opportunity. We also share our home with two cats, <a href="cats.html">Yuna and Leo</a>, who spend a suspicious amount of time doing absolutely nothing productive.</p>
+        <p>Most of my spare hours lately go into small apps and games, from a nonogram puzzle that weaves into cloth to a hot spring full of capybaras. <a href="projects.html">Eight of them are out now</a>. They&rsquo;re where I get to play with AI, pixel art, sound, and whatever else I&rsquo;m curious about that month. This site is a place to collect some of what I make and where I go.</p>
 
         <h2>Things I&rsquo;m into</h2>
-        <ul class="chips">
-          <li>Gaming &amp; Anime</li>
-          <li>Tennis &amp; Pickleball</li>
+        <ul class="interests">
+          <li>Gaming and anime</li>
+          <li>Tennis and pickleball</li>
           <li>Photography</li>
-          <li>AI &amp; Making Things</li>
+          <li>AI and making things</li>
           <li>Travel</li>
           <li>Violin</li>
-          <li>Card &amp; Board Games</li>
-          <li>Spicy Food</li>
+          <li>Card and board games</li>
+          <li>Spicy food</li>
         </ul>
       </div>
-    </div>
 
-    <section class="wrap reveal">
-      <div class="cta">
-        <h2>Have an idea, or just<br>want to <em>say hi?</em></h2>
-        <a href="contact.html" class="btn">Get in touch <span class="arrow">&rarr;</span></a>
-      </div>
-    </section>
+      <dl class="about-facts">
+        <div class="fact"><dt>Lately</dt><dd>Making apps and games</dd></div>
+        <div class="fact"><dt>Household</dt><dd>Lei, Yuna and Leo</dd></div>
+        <div class="fact"><dt>On the court</dt><dd>Tennis and pickleball</dd></div>
+        <div class="fact"><dt>Always up for</dt><dd>Travel and spicy food</dd></div>
+      </dl>
+    </div>
   </main>
 
   <footer>
     <div class="wrap footer-inner">
-      <p>&copy; 2026 Brendan Pan &nbsp;&middot;&nbsp; Yuna &amp; Leo approved</p>
+      <p>&copy; 2026 Brendan Pan</p>
       <ul class="footer-links">
         <li><a href="mailto:panbrendan@gmail.com">Email</a></li>
         <li><a href="https://github.com/panbrendan" target="_blank" rel="noopener noreferrer">GitHub</a></li>
@@ -88,6 +76,6 @@
     </div>
   </footer>
 
-  <script src="js/main.js"></script>
+  <script src="js/main.js?v=20261219f"></script>
 </body>
 </html>

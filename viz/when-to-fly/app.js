@@ -21,7 +21,7 @@
     { col: 8, key: 'weather', label: 'Weather' },
     { col: 10, key: 'security', label: 'Security' },
   ];
-  const DATA_V = '20261219e';   // bump with the data files so caches pick up new shards
+  const DATA_V = '20261219f';   // bump with the data files so caches pick up new shards
   const DEFAULT_AIRPORT = 'IAD';
 
   let IDX = null;          // index.json
@@ -258,7 +258,7 @@
     const what = `${fmtInt(n)} ${state.al ? airlineName(state.al) + ' ' : ''}${scope}`;
     const perDay = n / daysFor(state.m);
     const dayStr = perDay >= 10 ? `about ${fmtInt(Math.round(perDay))} a day` : perDay >= 1 ? `about ${perDay.toFixed(1)} a day` : `about ${Math.max(1, Math.round(perDay * 7))} a week`;
-    const pill = (p) => { const s = el('span', 'pill', pctStr(p)); const b = binOf(p); s.style.background = `var(--r${b})`; s.style.color = `var(--rt${b})`; return s; };
+    const pill = (p) => el('b', null, pctStr(p));
     const usLine = `The U.S. average${state.m ? ' for ' + MONTHS_LONG[state.m - 1] : ''} is ${pctStr(nat[1] / nat[0])}.`;
     const apN = AP.get(state.a) ? AP.get(state.a).n : n;
     const small = apN < 3000;
@@ -338,12 +338,12 @@
     const hours = activeHours();
     const H = heatData(state.al);
     const small = W < 560;
-    const labelW = small ? 40 : 50;
+    const labelW = small ? 50 : 60;
     const gap = small ? 6 : 10;
-    const headH = 22;
-    const cellH = small ? 20 : 22;
+    const headH = 26;
+    const cellH = small ? 22 : 26;
     const cols = 13;
-    const cellW = Math.max(16, Math.min(78, Math.floor((W - labelW - gap) / cols)));
+    const cellW = Math.max(16, Math.min(84, Math.floor((W - labelW - gap) / cols)));
     const plotW = labelW + cellW * 12 + gap + cellW;
     const rowsH = hours.length * cellH;
     const totalH = headH + rowsH + gap + cellH + 4;
@@ -353,13 +353,13 @@
     const colX = (j) => labelW + j * cellW + (j === 12 ? gap : 0);
     const rowY = (i) => headH + (i === hours.length ? rowsH + gap : i * cellH);
     const activeCol = state.m ? state.m - 1 : 12;
-    const showText = cellW >= 34;
+    const showText = cellW >= 40;
 
     // header
     const head = svg.append('g');
     for (let j = 0; j < 13; j++) {
-      const t = j === 12 ? 'All' : (cellW < 30 ? MONTHS[j][0] : MONTHS[j]);
-      head.append('text').attr('x', colX(j) + cellW / 2 - 1).attr('y', 14).attr('text-anchor', 'middle')
+      const t = j === 12 ? 'All' : (cellW < 36 ? MONTHS[j][0] : MONTHS[j]);
+      head.append('text').attr('x', colX(j) + cellW / 2 - 1).attr('y', 16).attr('text-anchor', 'middle')
         .attr('class', j === activeCol ? 't-strong' : 't-label').text(t);
     }
     // row labels
@@ -380,7 +380,7 @@
       const p = t[1] / n, b = binOf(p);
       cells.append('rect').attr('class', 'r' + b).attr('x', x).attr('y', y).attr('width', cellW - 2).attr('height', cellH - 2).attr('rx', 3);
       if (textOn) {
-        cells.append('text').attr('class', 't-cell rt' + b).attr('x', x + (cellW - 2) / 2).attr('y', y + cellH / 2 + 2.5)
+        cells.append('text').attr('class', 't-cell rt' + b).attr('x', x + (cellW - 2) / 2).attr('y', y + cellH / 2 + 4)
           .attr('text-anchor', 'middle').text(pctStr(p));
       }
     };
@@ -394,7 +394,7 @@
     // selected-month outline
     svg.append('rect').attr('class', 'col-sel')
       .attr('x', colX(activeCol) - 2).attr('y', headH - 3)
-      .attr('width', cellW + 2).attr('height', rowsH + gap + cellH + 3).attr('rx', 5);
+      .attr('width', cellW + 2).attr('height', rowsH + gap + cellH + 3).attr('rx', 3);
 
     // cursor
     heat.cursorRect = svg.append('rect').attr('class', 'cursor').attr('rx', 4).style('display', 'none');
@@ -543,10 +543,10 @@
   function drawDotRows(svgSel, chart, tip, rows, opts) {
     const W = chart.clientWidth;
     const small = W < 420;
-    const rowH = 38;
-    const top = 26;
-    const labelW = Math.min(small ? 118 : 150, Math.round(W * 0.36));
-    const valW = 44;
+    const rowH = 46;
+    const top = 28;
+    const labelW = Math.min(small ? 124 : 160, Math.round(W * 0.38));
+    const valW = 48;
     const x0 = labelW + 8, x1 = Math.max(x0 + 60, W - valW);
     const shown = rows.filter((r) => r.n >= MIN_CELL);
     const few = rows.filter((r) => r.n > 0 && r.n < MIN_CELL);
@@ -566,12 +566,12 @@
       svg.append('text').attr('x', 0).attr('y', 18).attr('class', 't-label').text(opts.emptyText || 'Too few flights to compare.');
       return few;
     }
-    const step = [0.05, 0.1, 0.2, 0.25].find((st) => x(st) - x(0) >= 34) || 0.25;
+    const step = [0.05, 0.1, 0.2, 0.25].find((st) => x(st) - x(0) >= 42) || 0.25;
     const ticks = d3.range(0, xMax + 1e-9, step);
     const g = svg.append('g');
     ticks.forEach((t) => {
       g.append('line').attr('class', 'grid').attr('x1', x(t)).attr('x2', x(t)).attr('y1', top - 6).attr('y2', H - (hasRef ? 16 : 4));
-      g.append('text').attr('x', x(t)).attr('y', 11).attr('text-anchor', 'middle').text(Math.round(t * 100) + '%');
+      g.append('text').attr('x', x(t)).attr('y', 14).attr('text-anchor', 'middle').text(Math.round(t * 100) + '%');
     });
     if (hasRef) {
       g.append('line').attr('class', 'ref').attr('x1', x(opts.ref)).attr('x2', x(opts.ref)).attr('y1', top - 6).attr('y2', H - 16);
@@ -583,11 +583,11 @@
         .attr('tabindex', 0).attr('role', 'button').attr('aria-pressed', r.sel ? 'true' : 'false').attr('data-code', r.code)
         .attr('aria-label', `${r.name}: ${pctStr(r.p)} of ${fmtInt(r.n)} flights left 30+ minutes late or were canceled, likely range ${pctStr(r.lo)} to ${pctStr(r.hi)}. ${r.sel ? 'Press to show all airlines.' : 'Press to filter by this airline.'}`);
       row.append('rect').attr('class', 'row-bg').attr('x', -6).attr('y', y + 1).attr('width', W + 6).attr('height', rowH - 2).attr('rx', 8);
-      row.append('text').attr('class', 't-ink').attr('x', 0).attr('y', cy - 2).style('font-size', '13px').style('font-weight', r.sel ? 600 : 500).text(r.name);
-      row.append('text').attr('x', 0).attr('y', cy + 12).text(`${fmtInt(r.n)} flights`);
+      row.append('text').attr('class', 't-ink').attr('x', 0).attr('y', cy - 2).style('font-size', '15px').style('font-weight', r.sel ? 700 : 500).text(r.name);
+      row.append('text').attr('x', 0).attr('y', cy + 15).text(`${fmtInt(r.n)} flights`);
       row.append('line').attr('class', 'whisker').attr('x1', x(r.lo)).attr('x2', x(r.hi)).attr('y1', cy).attr('y2', cy);
       row.append('circle').attr('class', 'dot').attr('cx', x(r.p)).attr('cy', cy).attr('r', 5.5);
-      row.append('text').attr('class', 't-strong').attr('x', W).attr('y', cy + 4).attr('text-anchor', 'end').style('font-size', '12px').text(pctStr(r.p));
+      row.append('text').attr('class', 't-strong').attr('x', W).attr('y', cy + 4).attr('text-anchor', 'end').style('font-size', '15px').text(pctStr(r.p));
       row.append('rect').attr('class', 'row-hit').attr('x', -6).attr('y', y).attr('width', W + 6).attr('height', rowH);
       const node = row.node();
       const show = () => showTip(tip, chart, x(r.p), y + 8, (t) => tipStats(t, `${r.name}${opts.tipHead ? ' · ' + opts.tipHead : ''}`, [r.n, r.k, r.canc, r.ot], { range: [r.lo, r.hi], when: whenStr(state.m) }), y + rowH);
@@ -614,7 +614,7 @@
       const rx = x(opts.ref);
       const anchor = rx > x1 - 40 ? 'end' : rx < x0 + 40 ? 'start' : 'middle';
       svg.append('text').attr('class', 't-label').attr('x', rx).attr('y', H - 3).attr('text-anchor', anchor)
-        .style('font-size', '10.5px').text(`${opts.refLabel} ${pctStr(opts.ref)}`);
+        .text(`${opts.refLabel} ${pctStr(opts.ref)}`);
     }
     return few;
   }
@@ -692,7 +692,7 @@
       return { h, n, t, mins, total: mins.reduce((a, b) => a + b, 0) };
     });
     const shown = cols.filter((c) => c.n >= MIN_CELL);
-    const left = 34, right = 6, top = 18, bottom = 24;
+    const left = 40, right = 6, top = 22, bottom = 28;
     const plotH = W < 420 ? 170 : 200;
     const Hh = top + plotH + bottom;
     svg.attr('width', W).attr('height', Hh);
@@ -707,15 +707,15 @@
       g.append('line').attr('class', 'grid').attr('x1', left).attr('x2', W - right).attr('y1', y(t)).attr('y2', y(t));
       g.append('text').attr('x', left - 6).attr('y', y(t) + 4).attr('text-anchor', 'end').text(t);
     });
-    g.append('text').attr('x', 0).attr('y', 9).attr('class', 't-label').text('min per flight');
+    g.append('text').attr('x', 0).attr('y', 12).attr('class', 't-label').text('min per flight');
     g.append('line').attr('class', 'axis').attr('x1', left).attr('x2', W - right).attr('y1', top + plotH + 0.5).attr('y2', top + plotH + 0.5);
     causes.hot = g.append('rect').attr('class', 'col-hot').attr('y', top - 4).attr('height', plotH + 4).attr('rx', 6).style('display', 'none');
-    const labelEvery = band < 22 ? 3 : band < 34 ? 2 : 1;
+    const labelEvery = band < 18 ? 3 : band < 30 ? 2 : 1;
     const bars = svg.append('g');
     cols.forEach((c, i) => {
       const cx = left + band * i + band / 2;
       if (i % labelEvery === 0) {
-        svg.append('text').attr('x', cx).attr('y', top + plotH + 16).attr('text-anchor', 'middle').text(band < 30 ? hourShort(c.h) : hourStr(c.h));
+        svg.append('text').attr('x', cx).attr('y', top + plotH + 19).attr('text-anchor', 'middle').text(band * labelEvery < 48 ? hourShort(c.h) : hourStr(c.h));
       }
       if (c.n < MIN_CELL) {
         bars.append('circle').attr('class', 'empty-dot').attr('cx', cx).attr('cy', top + plotH - 4).attr('r', 1.6);
@@ -860,7 +860,7 @@
     svg.append('g').selectAll('path').data(BASEMAP.main.features).join('path').attr('class', 'land').attr('d', path);
     svg.append('rect').attr('class', 'inset-box').attr('x', insX).attr('y', insY).attr('width', insW).attr('height', insH).attr('rx', 6);
     svg.append('g').selectAll('path').data(BASEMAP.islands.features).join('path').attr('class', 'land').attr('d', path2);
-    svg.append('text').attr('x', insX + 2).attr('y', insY - 5).style('font-size', '9.5px').text('Puerto Rico · USVI');
+    svg.append('text').attr('x', insX + 2).attr('y', insY - 6).text(W < 600 ? 'PR · USVI' : 'Puerto Rico · USVI');
 
     const o = AP.get(state.a);
     const op = o ? project(o.lon, o.lat) : null;
@@ -1047,10 +1047,10 @@
     svg.selectAll('*').remove();
     if (!hours.length) { svg.attr('width', W).attr('height', 24); svg.append('text').attr('y', 16).attr('class', 't-label').text('No flights.'); routeHoursState.layout = null; return; }
     const cellW = Math.max(14, Math.min(40, Math.floor(W / hours.length)));
-    const cellH = 26;
-    svg.attr('width', cellW * hours.length).attr('height', cellH + 18);
+    const cellH = 28;
+    svg.attr('width', cellW * hours.length).attr('height', cellH + 22);
     const g = svg.append('g');
-    const labelEvery = cellW < 22 ? 2 : 1;
+    const labelEvery = cellW < 16 ? 3 : cellW < 28 ? 2 : 1;
     hours.forEach((h, i) => {
       const [n, k] = rh[h];
       const x = i * cellW;
@@ -1059,7 +1059,7 @@
         const b = binOf(k / n);
         g.append('rect').attr('class', 'r' + b).attr('x', x).attr('y', 0).attr('width', cellW - 2).attr('height', cellH - 2).attr('rx', 3);
       }
-      if (i % labelEvery === 0) g.append('text').attr('x', x + (cellW - 2) / 2).attr('y', cellH + 12).attr('text-anchor', 'middle').text(hourShort(h));
+      if (i % labelEvery === 0) g.append('text').attr('x', x + (cellW - 2) / 2).attr('y', cellH + 16).attr('text-anchor', 'middle').text(hourShort(h));
     });
     routeHoursState.layout = { hours, rh, cellW, cellH, cursor: g.append('rect').attr('class', 'cursor').attr('rx', 4).style('display', 'none') };
     if (routeHoursState.idx >= hours.length) routeHoursState.idx = -1;
@@ -1081,7 +1081,7 @@
       const L = routeHoursState.layout; if (!L) return -1;
       const r = svgEl.getBoundingClientRect();
       const i = Math.floor((e.clientX - r.left) / L.cellW);
-      return i >= 0 && i < L.hours.length && e.clientY - r.top < L.cellH + 16 ? i : -1;
+      return i >= 0 && i < L.hours.length && e.clientY - r.top < L.cellH + 20 ? i : -1;
     };
     const off = () => { hideTip($('route-hours-tip')); const L = routeHoursState.layout; if (L) L.cursor.style('display', 'none'); };
     chart.addEventListener('pointermove', (e) => { const i = idxAt(e); if (i < 0) off(); else showRouteHourTip(i); });

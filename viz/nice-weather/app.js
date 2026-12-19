@@ -431,10 +431,11 @@
     $('formula-about').innerHTML = f;
   }
 
+  // the ink part of a slider's track, drawn by a sibling element
   function fillRange(el) {
     const p = (el.value - el.min) / (el.max - el.min) * 100;
-    el.style.setProperty('--p', `${p}%`);
-    el.classList.add('nw-filled');
+    const fill = el.parentElement.querySelector('.nw-range-fill');
+    if (fill) fill.style.width = `${p}%`;
   }
 
   let unitMemo = null; // undo rounding when toggling straight back
@@ -818,11 +819,11 @@
       const p = w.home ? map.proj([w.c.lon, w.c.lat]) : map.pts[w.c._idx];
       const x = t.applyX(p[0]), y = t.applyY(p[1]);
       if (x < 0 || x > map.w || y < 0 || y > map.h) continue;
-      const tw = w.text.length * 6.6 + 2, th = 13;
+      const tw = w.text.length * 7.9 + 4, th = 15;
       const opts = [
-        { x: x + 8, y: y + 4, anchor: 'start', b: { x0: x + 7, x1: x + 8 + tw, y0: y - 8, y1: y + 6 } },
-        { x: x - 8, y: y + 4, anchor: 'end', b: { x0: x - 8 - tw, x1: x - 7, y0: y - 8, y1: y + 6 } },
-        { x: x, y: y - 9, anchor: 'middle', b: { x0: x - tw / 2, x1: x + tw / 2, y0: y - 9 - th, y1: y - 7 } },
+        { x: x + 8, y: y + 5, anchor: 'start', b: { x0: x + 7, x1: x + 8 + tw, y0: y - 9, y1: y + 7 } },
+        { x: x - 8, y: y + 5, anchor: 'end', b: { x0: x - 8 - tw, x1: x - 7, y0: y - 9, y1: y + 7 } },
+        { x: x, y: y - 10, anchor: 'middle', b: { x0: x - tw / 2, x1: x + tw / 2, y0: y - 10 - th, y1: y - 7 } },
       ];
       const o = opts.find(o => fits(o.b));
       if (!o && !(w.c === sel)) continue;
@@ -873,7 +874,7 @@
       `<li><span class="sw" style="background:var(--nw-s${b})" aria-hidden="true"></span>${BIN_NAMES[b]} <span class="n">${BIN_RANGES[b]} · ${counts[b]}</span></li>`).join('');
     const good = counts[3] + counts[4];
     const where = state.reg === '' ? '' : ` in ${DATA.regions[state.reg]}`;
-    $('map-title').innerHTML = `${good.toLocaleString('en-US')} ${good === 1 ? 'city scores' : 'cities score'} 75+ ${state.two ? 'for both of you ' : ''}in <em>${MONTHS[state.m]}</em>${esc(where)}`;
+    $('map-title').innerHTML = `${good.toLocaleString('en-US')} ${good === 1 ? 'city scores' : 'cities score'} 75+ ${state.two ? 'for both of you ' : ''}in ${MONTHS[state.m]}${esc(where)}`;
     $('map-desc').textContent = `World map of ${n} cities colored by ${state.two ? 'the lower of the two travelers\' scores' : 'match score'} for ${MONTHS[state.m]}. ${counts[4]} ideal, ${counts[3]} great, ${counts[2]} good, ${counts[1]} fair and ${counts[0]} poor. The ranked list next to the map has the same cities.`;
     return { good, n };
   }
@@ -1034,7 +1035,7 @@
 
   function chartFrame(el, H) {
     const W = Math.max(260, el.clientWidth || 340);
-    const M = { l: 30, r: 8, t: 8, b: 20 };
+    const M = { l: 38, r: 8, t: 10, b: 24 };
     const svg = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('width', W).attr('height', H).attr('aria-hidden', 'true');
     const x = d3.scaleBand().domain(d3.range(12)).range([M.l, W - M.r]).paddingInner(0.18).paddingOuter(0.1);
     return { svg, W, H, M, x };
@@ -1052,7 +1053,7 @@
 
   function monthAxis(f) {
     const g = f.svg.append('g').attr('class', 'axis');
-    d3.range(12).forEach(m => g.append('text').attr('x', f.x(m) + f.x.bandwidth() / 2).attr('y', f.H - 5).attr('text-anchor', 'middle').text(MON[m][0]));
+    d3.range(12).forEach(m => g.append('text').attr('x', f.x(m) + f.x.bandwidth() / 2).attr('y', f.H - 6).attr('text-anchor', 'middle').text(MON[m][0]));
   }
 
   function chartHits(f, c) {
@@ -1079,7 +1080,7 @@
 
   function drawTempChart(c, s) {
     const el = $('chart-t');
-    const f = chartFrame(el, 168);
+    const f = chartFrame(el, 184);
     const hi = c.h.map(v => tShow(v / 10)), lo = c.l.map(v => tShow(v / 10));
     const ranges = (state.two ? state.p : [state.p[0]]).map(q => q.t);
     const rMin = Math.min(...ranges.map(r => r[0])), rMax = Math.max(...ranges.map(r => r[1]));
@@ -1089,7 +1090,7 @@
     const grid = f.svg.append('g').attr('class', 'grid');
     ticks.forEach(t => grid.append('line').attr('x1', f.M.l).attr('x2', f.W - f.M.r).attr('y1', y(t)).attr('y2', y(t)));
     const ax = f.svg.append('g').attr('class', 'axis');
-    ticks.forEach(t => ax.append('text').attr('x', f.M.l - 6).attr('y', y(t) + 3.5).attr('text-anchor', 'end').text(`${t}°`));
+    ticks.forEach(t => ax.append('text').attr('x', f.M.l - 6).attr('y', y(t) + 5).attr('text-anchor', 'end').text(`${t}°`));
     monthAxis(f);
     const cx = m => f.x(m) + f.x.bandwidth() / 2;
     // comfort range(s): a light band between two dashed reference lines; where two bands overlap
@@ -1126,7 +1127,7 @@
 
   function drawRainChart(c, s) {
     const el = $('chart-r');
-    const f = chartFrame(el, 108);
+    const f = chartFrame(el, 120);
     const days = state.rm === 'days';
     const vals = days ? c.w.map(v => v / 10) : c.pr.map(v => state.u === 'f' ? inch(v) : v);
     const limOf = q => days ? (q.rd >= RD_ANY ? null : q.rd) : (rainAnyAmt(q) ? null : q.ra);
@@ -1140,7 +1141,7 @@
     const grid = f.svg.append('g').attr('class', 'grid');
     ticks.forEach(t => grid.append('line').attr('x1', f.M.l).attr('x2', f.W - f.M.r).attr('y1', y(t)).attr('y2', y(t)));
     const ax = f.svg.append('g').attr('class', 'axis');
-    ticks.forEach(t => ax.append('text').attr('x', f.M.l - 6).attr('y', y(t) + 3.5).attr('text-anchor', 'end').text(t));
+    ticks.forEach(t => ax.append('text').attr('x', f.M.l - 6).attr('y', y(t) + 5).attr('text-anchor', 'end').text(t));
     monthAxis(f);
     const bw = Math.min(24, f.x.bandwidth() * 0.78);
     const r = 4;

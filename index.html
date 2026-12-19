@@ -4,123 +4,106 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Brendan Pan</title>
-  <meta name="description" content="Brendan Pan makes small, playful apps and games, takes photos, and lives with two opinionated cats.">
-  <meta name="theme-color" content="#f6f1e9" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#14120f" media="(prefers-color-scheme: dark)">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231d1a16'/%3E%3Ctext x='16' y='22' font-family='Georgia,serif' font-style='italic' font-size='17' fill='%23f6f1e9' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E">
-  <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+  <meta name="description" content="Brendan Pan makes small apps and games, takes photos, and lives with two cats, Yuna and Leo.">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0c1517" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230b6e86'/%3E%3Ctext x='16' y='23' font-family='Helvetica,Arial,sans-serif' font-weight='700' font-size='20' fill='%23fff' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=20261219f">
 </head>
 <body>
 
-  <nav id="nav">
+  <nav id="nav" aria-label="Main">
     <div class="wrap nav-inner">
-      <a href="index.html" class="nav-logo"><span class="nav-mark">B</span>Brendan Pan</a>
+      <a href="index.html" class="nav-logo">Brendan Pan</a>
       <div class="nav-right">
+        <button class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-links">Menu</button>
         <ul class="nav-links" id="nav-links">
-        <li><a href="about.html">About</a></li>
-        <li><a href="projects.html">Projects</a></li>
-        <li><a href="data.html">Data</a></li>
-        <li><a href="photography.html">Photography</a></li>
-        <li><a href="cats.html">Cats</a></li>
-        <li><a href="contact.html">Contact</a></li>
+          <li><a href="about.html">About</a></li>
+          <li><a href="projects.html">Projects</a></li>
+          <li><a href="data.html">Data</a></li>
+          <li><a href="photography.html">Photography</a></li>
+          <li><a href="cats.html">Cats</a></li>
+          <li><a href="contact.html">Contact</a></li>
         </ul>
-        <button class="icon-btn theme-toggle" id="theme-toggle" aria-label="Toggle dark mode"><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
-        <button class="icon-btn nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false">
-          <span></span><span></span><span></span>
-        </button>
       </div>
     </div>
   </nav>
 
   <main>
-    <section class="wrap hero">
-      <div class="hero-grid">
-        <div>
-          <p class="eyebrow"><span class="dot"></span>Apps &middot; Games &middot; Photography</p>
-          <h1>Hi, I&rsquo;m Brendan.<br>I make small, <span class="nowrap"><em>playful</em> things.</span></h1>
-          <p class="hero-lede">Mostly apps and games: nonograms that weave into cloth, a word roguelike set in an old print shop, a hot spring full of capybaras. The rest of the time I&rsquo;m taking photos, traveling with my wife Lei, or negotiating with two very opinionated cats.</p>
-          <div class="hero-actions">
-            <a href="projects.html" class="btn btn-primary">See what I&rsquo;ve made <span class="arrow">&rarr;</span></a>
-            <a href="about.html" class="btn">More about me</a>
-          </div>
-        </div>
-        <div class="hero-mosaic">
-          <a href="photography.html" class="tile tile-tall"><img src="images/2023/thumbnails/cenote.jpg" alt="Light pouring into a cenote, with swimmers below"><span class="tile-cap">Cenote</span></a>
-          <a href="cats.html" class="tile"><img src="images/cats/thumbnails/yuna.jpg" alt="Yuna stretched out on the carpet"><span class="tile-cap">Yuna</span></a>
-          <a href="cats.html" class="tile"><img src="images/cats/thumbnails/leo.jpg" alt="Leo sitting against the wall" style="object-position: 40% center"><span class="tile-cap">Leo</span></a>
-        </div>
+    <section class="wrap">
+      <div class="intro">
+        <h1>Hi, I&rsquo;m Brendan.</h1>
+        <p>I make small <a href="projects.html">apps and games</a>: nonograms that weave into cloth, a word roguelike set in an old print shop, a hot spring full of capybaras. I also <a href="photography.html">take photos</a>, travel with my wife Lei whenever we can, and live with two cats, <a href="cats.html">Yuna and Leo</a>.</p>
+      </div>
+      <figure class="hero-photo">
+        <img src="images/2021/thumbnails/galapagos_beach.jpg"
+             srcset="images/2021/thumbnails/galapagos_beach.jpg 1400w, images/2021/galapagos_beach.jpg 3200w"
+             sizes="(min-width: 1336px) 1240px, (min-width: 761px) 92vw, 100vw"
+             width="1400" height="1050" fetchpriority="high"
+             alt="Turquoise water in a Gal&aacute;pagos bay, with a sandy beach between a brown hill and a tall dark rock">
+        <figcaption><span>Gal&aacute;pagos beach, 2021</span><a href="photography.html">More photos</a></figcaption>
+      </figure>
+    </section>
+
+    <section class="wrap section">
+      <div class="section-head">
+        <h2>Apps and games</h2>
+        <a href="projects.html">All projects</a>
+      </div>
+      <ul class="app-list" id="app-grid"></ul>
+    </section>
+
+    <section class="wrap section">
+      <div class="section-head">
+        <h2>Photos</h2>
+        <a href="photography.html">All photos</a>
+      </div>
+      <div class="photo-row">
+        <figure style="--ar: .753">
+          <a href="photography.html"><img src="images/2023/thumbnails/cenote.jpg" alt="Light pouring into a cenote, with swimmers below" loading="lazy" width="1054" height="1400"></a>
+          <figcaption>Cenote, 2023</figcaption>
+        </figure>
+        <figure style="--ar: 1.328">
+          <a href="photography.html"><img src="images/2024/thumbnails/mt_fuji.jpg" alt="Mt. Fuji framed by a garden arch" loading="lazy" width="1400" height="1054"></a>
+          <figcaption>Mt. Fuji, 2024</figcaption>
+        </figure>
+        <figure style="--ar: 1.328">
+          <a href="photography.html"><img src="images/2026/thumbnails/korcula.jpg" alt="Kor&ccaron;ula, Croatia" loading="lazy" width="1400" height="1054"></a>
+          <figcaption>Kor&ccaron;ula, Croatia, 2026</figcaption>
+        </figure>
       </div>
     </section>
 
-    <section class="wrap section reveal">
+    <section class="wrap section">
       <div class="section-head">
-        <div>
-          <p class="eyebrow">Selected work</p>
-          <h2>Things I&rsquo;ve been making</h2>
-        </div>
-        <a href="projects.html" class="text-link">All projects <span class="arrow">&rarr;</span></a>
+        <h2>Yuna and Leo</h2>
+        <a href="cats.html">More about them</a>
       </div>
-      <div class="apps" id="app-grid"></div>
-    </section>
-
-    <section class="wrap section reveal">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">Photography</p>
-          <h2>Through the lens</h2>
-        </div>
-        <a href="photography.html" class="text-link">Full gallery <span class="arrow">&rarr;</span></a>
-      </div>
-      <div class="strip">
-        <a href="photography.html"><img src="images/2022/thumbnails/antelope_canyon.jpg" alt="Antelope Canyon" loading="lazy"></a>
-        <a href="photography.html"><img src="images/2026/thumbnails/korcula.jpg" alt="Korčula, Croatia" loading="lazy"></a>
-        <a href="photography.html"><img src="images/2024/thumbnails/mt_fuji.jpg" alt="Mt. Fuji framed by a garden arch" loading="lazy"></a>
-        <a href="photography.html"><img src="images/2022/thumbnails/horseshoe_bend.jpg" alt="Horseshoe Bend" loading="lazy"></a>
-        <a href="photography.html"><img src="images/2025/thumbnails/alishan_sunrise.jpg" alt="Sunrise over Alishan, Taiwan" loading="lazy"></a>
-      </div>
-    </section>
-
-    <section class="wrap section reveal" style="padding-top: 40px">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">The management</p>
-          <h2>Meet Yuna &amp; Leo</h2>
-        </div>
-        <a href="cats.html" class="text-link">Full profiles <span class="arrow">&rarr;</span></a>
-      </div>
-      <div class="cat-teaser">
-        <a href="cats.html" class="cat-mini">
-          <img src="images/cats/thumbnails/yuna.jpg" alt="Yuna" loading="lazy">
+      <div class="cat-pair">
+        <div class="cat-mini">
+          <img src="images/cats/thumbnails/yuna.jpg" alt="Yuna stretched out on the carpet" loading="lazy" width="1400" height="1054">
           <div>
             <h3>Yuna</h3>
             <p>CFA-certified Tonkinese. Loudest cat in the apartment, until a stranger walks in.</p>
           </div>
-        </a>
-        <a href="cats.html" class="cat-mini">
-          <img src="images/cats/thumbnails/leo.jpg" alt="Leo" loading="lazy">
+        </div>
+        <div class="cat-mini">
+          <img src="images/cats/thumbnails/leo.jpg" alt="Leo sitting against the wall" loading="lazy" width="1400" height="1054" style="object-position: 40% center">
           <div>
             <h3>Leo</h3>
             <p>Probably a Maine Coon. Fifteen pounds of wall-sitting and quiet judgement.</p>
           </div>
-        </a>
-      </div>
-    </section>
-
-    <section class="wrap reveal">
-      <div class="cta">
-        <h2>Have an idea, or just<br>want to <em>say hi?</em></h2>
-        <a href="contact.html" class="btn">Get in touch <span class="arrow">&rarr;</span></a>
+        </div>
       </div>
     </section>
   </main>
 
   <footer>
     <div class="wrap footer-inner">
-      <p>&copy; 2026 Brendan Pan &nbsp;&middot;&nbsp; Yuna &amp; Leo approved</p>
+      <p>&copy; 2026 Brendan Pan</p>
       <ul class="footer-links">
         <li><a href="mailto:panbrendan@gmail.com">Email</a></li>
         <li><a href="https://github.com/panbrendan" target="_blank" rel="noopener noreferrer">GitHub</a></li>
@@ -129,6 +112,6 @@
     </div>
   </footer>
 
-  <script src="js/main.js"></script>
+  <script src="js/main.js?v=20261219f"></script>
 </body>
 </html>
