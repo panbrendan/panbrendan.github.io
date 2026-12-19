@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Every retirement since 1871 | Brendan Pan</title>
+  <meta name="description" content="How long would your retirement savings have lasted? An interactive look at every start year in U.S. market history, 1871 to 2026, adjusted for inflation.">
+  <meta name="theme-color" content="#f6f1e9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#14120f" media="(prefers-color-scheme: dark)">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Every retirement since 1871">
+  <meta property="og:description" content="Pick a portfolio and a spending plan, then see how it would have done for everyone who retired in the U.S. from 1871 to today.">
+  <meta property="og:url" content="https://panbrendan.github.io/viz/every-retirement/">
+  <meta property="og:image" content="https://panbrendan.github.io/viz/every-retirement/card.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Lines for every U.S. retirement since 1871, colored by whether the money ran out">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Every retirement since 1871">
+  <meta name="twitter:description" content="How long would your savings have lasted? Every start year in U.S. market history, adjusted for inflation.">
+  <meta name="twitter:image" content="https://panbrendan.github.io/viz/every-retirement/card.jpg">
+  <link rel="canonical" href="https://panbrendan.github.io/viz/every-retirement/">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231d1a16'/%3E%3Ctext x='16' y='22' font-family='Georgia,serif' font-style='italic' font-size='17' fill='%23f6f1e9' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E">
+  <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../css/style.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <nav id="nav">
+    <div class="wrap nav-inner">
+      <a href="../../index.html" class="nav-logo"><span class="nav-mark">B</span>Brendan Pan</a>
+      <div class="nav-right">
+        <ul class="nav-links" id="nav-links">
+        <li><a href="../../about.html">About</a></li>
+        <li><a href="../../projects.html">Projects</a></li>
+        <li><a href="../../data.html" class="active">Data</a></li>
+        <li><a href="../../photography.html">Photography</a></li>
+        <li><a href="../../cats.html">Cats</a></li>
+        <li><a href="../../contact.html">Contact</a></li>
+        </ul>
+        <button class="icon-btn theme-toggle" id="theme-toggle" aria-label="Toggle dark mode"><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
+        <button class="icon-btn nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="er" id="er">
+    <header class="wrap page-head er-head">
+      <p class="eyebrow"><span class="dot"></span>Interactive &middot; U.S. markets, 1871&ndash;2026</p>
+      <h1>Every retirement <em>since 1871</em></h1>
+      <p id="lede">Each line is someone who retired in a different year with the same savings and the same plan. Red lines ran out of money. Change the plan and watch 150 years of markets replay it.</p>
+    </header>
+
+    <section class="wrap er-app" aria-label="Retirement explorer">
+
+      <div class="er-answer" id="answer">
+        <fieldset class="lens-toggle">
+          <legend class="sr-only">View</legend>
+          <div class="seg seg-lens">
+            <label><input type="radio" name="lens" value="total" checked><span>Total return</span></label>
+            <label><input type="radio" name="lens" value="div"><span>Dividend lens</span></label>
+          </div>
+        </fieldset>
+        <p class="er-answer-main" id="answer-main">Loading 150 years of market data&hellip;</p>
+        <p class="er-answer-sub" id="answer-sub"></p>
+      </div>
+      <p class="sr-only" id="announce" aria-live="polite"></p>
+
+      <form class="er-controls" id="controls" aria-label="Your plan" autocomplete="off" onsubmit="return false">
+        <div class="controls-top">
+          <h2 class="er-controls-title">Your plan</h2>
+          <button type="button" class="controls-toggle" id="controls-toggle" aria-expanded="false" aria-controls="controls-body">Edit plan</button>
+        </div>
+        <p class="plan-summary" id="plan-summary"></p>
+
+        <div class="controls-body" id="controls-body">
+        <div class="field">
+          <label class="field-label" for="in-portfolio">Starting portfolio</label>
+          <div class="money-input"><span aria-hidden="true">$</span><input id="in-portfolio" name="portfolio" type="text" inputmode="numeric" value="1,000,000" aria-describedby="hint-portfolio"></div>
+          <p class="field-hint" id="hint-portfolio">All amounts are in today&rsquo;s buying power.</p>
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <label class="field-label" for="in-rate">First-year spending</label>
+          </div>
+          <input class="range" id="in-rate" type="range" min="1" max="10" step="0.05" value="4" aria-describedby="hint-rate">
+          <div class="pair">
+            <div class="money-input"><span aria-hidden="true">$</span><input id="in-spend" type="text" inputmode="numeric" value="40,000" aria-label="First-year spending in dollars"><span class="unit" aria-hidden="true">/yr</span></div>
+            <div class="money-input pct"><input id="in-rate-num" type="text" inputmode="decimal" value="4.00" aria-label="First-year spending as a percent of the portfolio"><span class="unit" aria-hidden="true">%</span></div>
+          </div>
+          <p class="field-hint" id="hint-rate">The dollar amount and the rate stay linked.</p>
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <label class="field-label" for="in-years">Retirement length</label>
+            <output class="field-value" id="out-years" for="in-years">30 years</output>
+          </div>
+          <input class="range" id="in-years" type="range" min="10" max="50" step="1" value="30">
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <label class="field-label" for="in-stocks">Stocks / bonds</label>
+            <output class="field-value" id="out-stocks" for="in-stocks">60 / 40</output>
+          </div>
+          <input class="range" id="in-stocks" type="range" min="0" max="100" step="5" value="60" aria-describedby="hint-stocks">
+          <p class="field-hint" id="hint-stocks">S&amp;P Composite stocks and 10-year Treasuries, rebalanced monthly.</p>
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <label class="field-label" for="in-fee">Annual fee</label>
+            <output class="field-value" id="out-fee" for="in-fee">0.10%</output>
+          </div>
+          <input class="range" id="in-fee" type="range" min="0" max="2" step="0.05" value="0.1">
+        </div>
+
+        <fieldset class="field rule-field">
+          <legend class="field-label">Spending rule</legend>
+          <div class="seg">
+            <label><input type="radio" name="rule" value="constant" checked><span>Same real amount</span></label>
+            <label><input type="radio" name="rule" value="percent"><span>% of portfolio</span></label>
+            <label><input type="radio" name="rule" value="guardrails"><span>Guardrails</span></label>
+          </div>
+          <p class="field-hint rule-hint" id="rule-hint"></p>
+        </fieldset>
+
+        <div class="controls-foot">
+          <button type="button" class="text-btn" id="reset">Reset</button>
+          <button type="button" class="text-btn" id="copy-link">Copy link to this plan</button>
+        </div>
+        </div>
+      </form>
+
+      <figure class="er-card er-paths" id="paths-card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title" id="paths-title">What the money would buy, year by year</h2>
+            <p class="card-sub" id="paths-sub">Portfolio value after inflation, one line per start year.</p>
+          </div>
+          <ul class="legend" id="paths-legend" aria-label="Line colors">
+            <li><span class="key key-line" style="--k: var(--er-out)"></span>Ran out <b id="lg-out"></b></li>
+            <li><span class="key key-line" style="--k: var(--er-low)"></span>Lasted, ended below start <b id="lg-low"></b></li>
+            <li><span class="key key-line" style="--k: var(--er-up)"></span>Ended above start <b id="lg-up"></b></li>
+            <li><span class="key key-line" style="--k: var(--er-open)"></span>Still going (not counted) <b id="lg-open"></b></li>
+          </ul>
+          <ul class="legend" id="lens-legend" aria-label="Line colors: years in which dividends paid all of the spending" hidden>
+            <li><span class="key key-line" style="--k: var(--er-g3)"></span>Dividends paid it all in most years (over &frac23;) <b id="lg-g3"></b></li>
+            <li><span class="key key-line" style="--k: var(--er-g2)"></span>&frac13;&ndash;&frac23; of years <b id="lg-g2"></b></li>
+            <li><span class="key key-line" style="--k: var(--er-g1)"></span>Under &frac13; <b id="lg-g1"></b></li>
+            <li><span class="key key-line" style="--k: var(--er-open)"></span>Still going (not counted) <b id="lg-gopen"></b></li>
+          </ul>
+        </div>
+
+        <div class="chart" id="paths-chart" tabindex="0" role="group" aria-roledescription="chart" aria-label="Portfolio paths for every start year" aria-describedby="paths-help">
+          <canvas id="paths-canvas" aria-hidden="true"></canvas>
+          <svg id="paths-svg" aria-hidden="true"></svg>
+          <div class="tooltip" id="paths-tip" hidden></div>
+        </div>
+        <p class="chart-help" id="paths-help">Hover or tap a line to see its story. With the chart focused, use the left and right arrow keys to step through start years.</p>
+
+        <div class="stories">
+          <p class="stories-label" id="stories-label">Try a hard year, or a lucky one</p>
+          <div class="story-chips" id="story-chips" role="group" aria-labelledby="stories-label"></div>
+          <label class="year-pick"><span>Any year</span>
+            <select id="year-select" aria-label="Pick a start year"></select>
+          </label>
+        </div>
+
+        <div class="story" id="story" hidden>
+          <div class="story-text">
+            <p class="story-kicker" id="story-kicker"></p>
+            <h3 class="story-title" id="story-title"></h3>
+            <p class="story-body" id="story-body"></p>
+            <p class="story-result" id="story-result"></p>
+          </div>
+          <button type="button" class="icon-btn story-close" id="story-close" aria-label="Clear the selected year"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+
+        <div class="sub-chart">
+          <div class="card-head card-head-sm">
+            <div>
+              <h3 class="card-title card-title-sm" id="div-title">How much of the spending dividends alone would have paid</h3>
+              <p class="card-sub" id="div-sub">Dividends from the stock part of the portfolio, as a share of each year&rsquo;s spending.</p>
+            </div>
+            <ul class="legend" id="div-legend" aria-label="Dividend chart key">
+              <li><span class="key key-band"></span>Middle 80% of start years</li>
+              <li><span class="key key-line" style="--k: var(--er-gold)"></span>Median</li>
+              <li id="div-legend-sel" hidden><span class="key key-line" style="--k: var(--ink)"></span><span id="div-legend-year"></span></li>
+            </ul>
+            <ul class="legend" id="yield-legend" aria-label="Dividend yield chart key" hidden>
+              <li><span class="key key-line" style="--k: var(--er-gold)"></span>Yearly average yield</li>
+              <li><span class="key key-dash"></span>Yield your plan needs</li>
+              <li id="yield-legend-sel" hidden><span class="key key-band key-window"></span><span id="yield-legend-year"></span></li>
+            </ul>
+          </div>
+          <div class="chart chart-sm" id="div-chart">
+            <svg id="div-svg" role="img" aria-label="Share of spending paid by dividends"></svg>
+            <div class="tooltip" id="div-tip" hidden></div>
+          </div>
+          <p class="lens-note" id="lens-note" hidden></p>
+        </div>
+
+        <details class="table-view">
+          <summary>Show the numbers for every start year</summary>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Every start year as a table">
+            <table id="paths-table">
+              <thead></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </details>
+      </figure>
+
+      <div class="er-kpis" id="kpis" role="list" aria-label="Summary">
+        <div class="kpi" role="listitem"><p class="kpi-label" id="k-success-label">Success rate</p><p class="kpi-value" id="k-success">&ndash;</p><p class="kpi-sub" id="k-success-sub"></p></div>
+        <div class="kpi" role="listitem"><p class="kpi-label" id="k-swr-label">Safe withdrawal rate</p><p class="kpi-value" id="k-swr">&ndash;</p><p class="kpi-sub" id="k-swr-sub"></p></div>
+        <div class="kpi" role="listitem"><p class="kpi-label" id="k-worst-label">Worst start year</p><p class="kpi-value" id="k-worst">&ndash;</p><p class="kpi-sub" id="k-worst-sub"></p></div>
+        <div class="kpi" role="listitem"><p class="kpi-label" id="k-low-label">Lowest balance</p><p class="kpi-value" id="k-low">&ndash;</p><p class="kpi-sub" id="k-low-sub"></p></div>
+        <div class="kpi" role="listitem"><p class="kpi-label" id="k-median-label">Median end balance</p><p class="kpi-value" id="k-median">&ndash;</p><p class="kpi-sub" id="k-median-sub"></p></div>
+        <div class="kpi" role="listitem"><p class="kpi-label" id="k-div-label">Paid by dividends</p><p class="kpi-value" id="k-div">&ndash;</p><p class="kpi-sub" id="k-div-sub"></p></div>
+      </div>
+
+      <p class="er-note">History, not a forecast. U.S. data only, before taxes. This page is not financial advice, and past results do not predict future ones.</p>
+    </section>
+
+    <section class="wrap er-section">
+      <figure class="er-card er-heat" id="heat-card">
+        <div class="card-head">
+          <div>
+            <p class="eyebrow" id="heat-eyebrow">Which eras were hard</p>
+            <h2 class="card-title" id="heat-title">Every start year at every spending rate</h2>
+            <p class="card-sub" id="heat-sub">Each column is a start year, each row a first-year spending rate. Same mix, length, fee and rule as above.</p>
+          </div>
+        </div>
+        <ul class="legend legend-scale" id="heat-legend" aria-label="Heatmap colors"></ul>
+        <div class="chart" id="heat-chart" tabindex="0" role="group" aria-roledescription="heatmap" aria-label="Outcome for every start year and spending rate" aria-describedby="heat-help">
+          <canvas id="heat-canvas" aria-hidden="true"></canvas>
+          <svg id="heat-svg" aria-hidden="true"></svg>
+          <div class="tooltip" id="heat-tip" hidden></div>
+        </div>
+        <p class="chart-help" id="heat-help">Hover or tap a cell for details; click one to try that year and rate. With the heatmap focused, the arrow keys move a cursor and Enter picks the cell.</p>
+        <details class="table-view">
+          <summary>Show the heatmap as a table</summary>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Heatmap as a table">
+            <table id="heat-table"><thead></thead><tbody></tbody></table>
+          </div>
+        </details>
+      </figure>
+    </section>
+
+    <section class="wrap er-section er-about" id="about-data" aria-labelledby="about-title">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Method</p>
+          <h2 id="about-title">About the data</h2>
+        </div>
+      </div>
+      <div class="about-cols">
+        <div class="about-block">
+          <h3>Sources</h3>
+          <ul>
+            <li><strong>Robert J. Shiller, <a class="text-link" href="https://shillerdata.com/" target="_blank" rel="noopener noreferrer">U.S. Stock Markets 1871&ndash;Present and CAPE Ratio <span class="arrow-ne">&nearr;</span></a></strong> (<code>ie_data.xls</code>, the data behind <cite>Irrational Exuberance</cite>). Monthly S&amp;P Composite price, dividends, the consumer price index and the long-term interest rate, from January 1871. Free to download. No open license is stated, and Shiller&rsquo;s note says the data come from public sources with no guarantee of accuracy. This is the only data the simulation uses.</li>
+            <li><strong>Aswath Damodaran, <a class="text-link" href="https://pages.stern.nyu.edu/~adamodar/New_Home_Page/data.html" target="_blank" rel="noopener noreferrer">Historical Returns on Stocks, Bonds and Bills <span class="arrow-ne">&nearr;</span></a></strong> (NYU Stern, <code>histretSP.xls</code>, annual, 1928&ndash;2025). Free to download, no license stated. Used only to check this page&rsquo;s returns. Its inflation and Treasury yields come from <a class="text-link" href="https://fred.stlouisfed.org/" target="_blank" rel="noopener noreferrer">FRED <span class="arrow-ne">&nearr;</span></a>, so the inflation check is also a check against FRED&rsquo;s CPI-U.</li>
+          </ul>
+          <p class="about-small" id="data-range">Data through September 2026.</p>
+        </div>
+        <div class="about-block">
+          <h3>How each retirement is simulated</h3>
+          <ul>
+            <li><strong>Monthly steps.</strong> Each retirement starts in January. At the start of every month it takes out 1/12 of the year&rsquo;s spending. The rest earns that month&rsquo;s returns, and then the fee comes off.</li>
+            <li><strong>After inflation.</strong> Everything is in real terms, so a flat line means the savings kept their buying power.</li>
+            <li><strong>Stocks</strong> are the S&amp;P Composite with dividends reinvested: next month&rsquo;s price plus one month of dividends, over this month&rsquo;s price.</li>
+            <li><strong>Bonds</strong> are a 10-year Treasury bought at par each month (coupon = that month&rsquo;s yield) and sold a month later at the new yield. This standard method reproduces Shiller&rsquo;s own bond-return column exactly.</li>
+            <li><strong>Rebalanced monthly</strong> back to your stock/bond mix.</li>
+            <li><strong>Ran out</strong> means the portfolio could not pay a month&rsquo;s spending. <strong>Success rate</strong> counts only retirements long enough to finish; newer ones are gray.</li>
+            <li><strong>Safe withdrawal rate</strong> is the highest first-year rate, with constant real spending, that every finished start year survived. It is solved exactly, not by trial.</li>
+            <li><strong>Paid by dividends</strong> is the stock part&rsquo;s dividends in each year (holdings &times; dividend yield) over that year&rsquo;s spending. The median is taken over each retiree&rsquo;s typical year.</li>
+          </ul>
+        </div>
+        <div class="about-block">
+          <h3>Spending rules</h3>
+          <ul>
+            <li><strong>Same real amount.</strong> Spend the first-year amount every year, raised with inflation. This is the &ldquo;4% rule&rdquo; of Bengen (1994) and the Trinity study (1998).</li>
+            <li><strong>% of portfolio.</strong> Each January, spend that share of what the portfolio is worth. It can never run out, but spending rises and falls with markets.</li>
+            <li><strong>Guardrails.</strong> Start like the first rule. Each January, if this year&rsquo;s spending would be more than 120% of your starting rate (as a share of the portfolio), cut it by 10%. If it would be less than 80%, raise it by 10%. This is a simplified form of the Guyton&ndash;Klinger rules (2006).</li>
+          </ul>
+        </div>
+        <div class="about-block">
+          <h3>The dividend lens</h3>
+          <ul>
+            <li><strong>Dividends first.</strong> Each year, spend the stock dividends first and sell shares or bonds only for the gap. In this model that gives exactly the same balances as reinvesting the dividends and selling the whole amount: the same cash leaves, and the portfolio is rebalanced either way. So it is not a separate rule. The lens shows how each year&rsquo;s spending splits between dividends and sales, for whichever rule you pick.</li>
+            <li><strong>Dividends</strong> are the stock part&rsquo;s holdings &times; the S&amp;P Composite dividend yield, month by month. Bond interest is not counted, and there are no taxes.</li>
+            <li><strong>Years fully covered</strong>: years in which dividends paid all of the spending. Years after the money ran out count as not covered. <strong>Typical coverage</strong>: each start year&rsquo;s median year, then the median start year. <strong>Longest selling stretch</strong>: the most years in a row that needed a sale. <strong>Sold to fill the gap</strong>: all sales over the retirement, after inflation.</li>
+            <li><strong>A fair warning.</strong> This is a broad index yield, not a high-dividend fund. The S&amp;P yield was much higher before about 1990 (see the yield chart in the lens), so old start years look far better here than recent ones.</li>
+          </ul>
+        </div>
+        <div class="about-block">
+          <h3>Limits</h3>
+          <ul>
+            <li>U.S. history only. The U.S. was one of the best markets of the last 150 years; other countries had worse runs.</li>
+            <li>Start years overlap, so 126 thirty-year retirements are not 126 separate tests.</li>
+            <li>Large U.S. stocks and 10-year Treasuries only. No taxes, and no costs other than the fee.</li>
+            <li>Shiller&rsquo;s prices are monthly averages of daily closes, which smooths the swings a little.</li>
+            <li>Before 1913 the price index is a wholesale index, dividends before 1926 are annual figures spread over the months, and the long rate before 1953 comes from older government bond series that Shiller joins to the 10-year yield.</li>
+            <li>Past results do not predict future ones.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="er-card cross">
+        <h3>Cross-check: real S&amp;P returns vs Damodaran</h3>
+        <p class="card-sub" id="cross-sub">Calendar-year returns after inflation. This page uses December-average prices; Damodaran uses year-end prices.</p>
+        <div class="table-scroll">
+          <table id="cross-table">
+            <thead><tr><th scope="col">Year</th><th scope="col">This page</th><th scope="col">Damodaran</th><th scope="col">Difference</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="about-small" id="cross-stats"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <p>&copy; 2026 Brendan Pan &nbsp;&middot;&nbsp; Yuna &amp; Leo approved</p>
+      <ul class="footer-links">
+        <li><a href="mailto:panbrendan@gmail.com">Email</a></li>
+        <li><a href="https://github.com/panbrendan" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+        <li><a href="https://www.linkedin.com/in/brpan/" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <script src="../../js/main.js"></script>
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

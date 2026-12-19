@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nice Weather Finder | Brendan Pan</title>
+  <meta name="description" content="Where in the world is the weather nice in the month you can travel, and when is the best month to visit a city? A free map of 1991–2020 climate normals for 1,341 cities, for one traveler or two.">
+  <meta name="theme-color" content="#f6f1e9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#14120f" media="(prefers-color-scheme: dark)">
+  <link rel="canonical" href="https://panbrendan.github.io/viz/nice-weather/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Brendan Pan">
+  <meta property="og:title" content="Nice Weather Finder">
+  <meta property="og:description" content="Pick a month and your idea of nice weather. See which cities match, and the best months to visit any of them.">
+  <meta property="og:url" content="https://panbrendan.github.io/viz/nice-weather/">
+  <meta property="og:image" content="https://panbrendan.github.io/viz/nice-weather/card.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="World map with cities colored by how pleasant the weather is in the chosen month">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Nice Weather Finder">
+  <meta name="twitter:description" content="Pick a month and your idea of nice weather. See which cities match, and the best months to visit any of them.">
+  <meta name="twitter:image" content="https://panbrendan.github.io/viz/nice-weather/card.jpg">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231d1a16'/%3E%3Ctext x='16' y='22' font-family='Georgia,serif' font-style='italic' font-size='17' fill='%23f6f1e9' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E">
+  <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../css/style.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <nav id="nav">
+    <div class="wrap nav-inner">
+      <a href="../../index.html" class="nav-logo"><span class="nav-mark">B</span>Brendan Pan</a>
+      <div class="nav-right">
+        <ul class="nav-links" id="nav-links">
+        <li><a href="../../about.html">About</a></li>
+        <li><a href="../../projects.html">Projects</a></li>
+        <li><a href="../../data.html" class="active" aria-current="page">Data</a></li>
+        <li><a href="../../photography.html">Photography</a></li>
+        <li><a href="../../cats.html">Cats</a></li>
+        <li><a href="../../contact.html">Contact</a></li>
+        </ul>
+        <button class="icon-btn theme-toggle" id="theme-toggle" aria-label="Toggle dark mode"><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
+        <button class="icon-btn nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="nw">
+    <header class="wrap nw-head">
+      <p class="eyebrow"><span class="dot"></span><a href="../../data.html">Data</a> &middot; Travel &amp; climate</p>
+      <h1>Where is the weather <em>nice</em>, and when?</h1>
+      <p class="nw-lede">Pick a month and your idea of nice. Each dot is a city, colored by how well its usual weather (1991&ndash;2020 averages) matches. Tap a city to see its best months. Traveling with someone? Choose <b>Two of us</b> to find places that suit you both.</p>
+    </header>
+
+    <section class="wrap nw-app" aria-label="Nice weather finder">
+      <div class="nw-bar">
+        <div class="nw-months" role="group" aria-label="Month">
+          <button type="button" class="nw-play" id="play" aria-label="Play months January to December" aria-pressed="false">
+            <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>
+            <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></svg>
+          </button>
+          <div class="nw-month-list" id="months"></div>
+        </div>
+        <div class="nw-search" id="search-wrap">
+          <label class="nw-sr" for="search">Find a city</label>
+          <svg class="nw-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+          <input id="search" type="search" placeholder="Find a city" autocomplete="off" spellcheck="false"
+            role="combobox" aria-expanded="false" aria-controls="search-list" aria-autocomplete="list">
+          <ul id="search-list" class="nw-search-list" role="listbox" aria-label="Matching cities" hidden></ul>
+        </div>
+        <div class="nw-seg nw-mode" role="group" aria-label="Who is traveling">
+          <button type="button" data-mode="1" aria-pressed="true">Just me</button>
+          <button type="button" data-mode="2" aria-pressed="false">Two of us</button>
+        </div>
+        <div class="nw-units" role="group" aria-label="Units">
+          <button type="button" data-unit="f" aria-pressed="true">°F</button>
+          <button type="button" data-unit="c" aria-pressed="false">°C</button>
+        </div>
+      </div>
+
+      <details class="nw-prefs" id="prefs" open>
+        <summary>
+          <span class="nw-prefs-title">Your idea of nice</span>
+          <span class="nw-prefs-sum" id="prefs-sum"></span>
+          <span class="nw-prefs-formula nw-formula" id="formula"></span>
+          <span class="nw-prefs-chev" aria-hidden="true"></span>
+        </summary>
+        <div class="nw-who" id="who" hidden>
+          <span class="nw-who-label">Settings for</span>
+          <div class="nw-tab is-on">
+            <button type="button" class="nw-tab-btn" data-who="0" aria-pressed="true">A</button>
+            <input id="name-a" type="text" maxlength="16" placeholder="Name (optional)" aria-label="Name of traveler A" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="nw-tab">
+            <button type="button" class="nw-tab-btn" data-who="1" aria-pressed="false">B</button>
+            <input id="name-b" type="text" maxlength="16" placeholder="Name (optional)" aria-label="Name of traveler B" autocomplete="off" spellcheck="false">
+          </div>
+          <button type="button" class="nw-linkbtn" id="copy-ab">Copy A's settings to B</button>
+        </div>
+        <div class="nw-prefs-body">
+          <fieldset class="nw-ctl nw-ctl-temp">
+            <legend>Daytime high</legend>
+            <output class="nw-val" id="t-val" for="t-lo t-hi"></output>
+            <div class="nw-dual">
+              <div class="nw-dual-fill" id="t-fill"></div>
+              <input type="range" id="t-lo" aria-label="Lowest daytime high">
+              <input type="range" id="t-hi" aria-label="Highest daytime high">
+            </div>
+            <div class="nw-presets" role="group" aria-label="Temperature presets">
+              <button type="button" data-preset="cool">Cool</button>
+              <button type="button" data-preset="mild">Mild</button>
+              <button type="button" data-preset="warm">Warm</button>
+              <button type="button" data-preset="hot">Hot</button>
+            </div>
+          </fieldset>
+
+          <fieldset class="nw-ctl">
+            <legend>Rain, at most</legend>
+            <output class="nw-val" id="rain-val" for="rain"></output>
+            <input type="range" id="rain" aria-label="Most rain per month">
+            <div class="nw-seg" role="group" aria-label="Measure rain by">
+              <button type="button" data-rain="days" aria-pressed="true">Rainy days</button>
+              <button type="button" data-rain="amt" aria-pressed="false">Amount</button>
+            </div>
+          </fieldset>
+
+          <fieldset class="nw-ctl">
+            <legend>Muggy, at most</legend>
+            <output class="nw-val" id="dew-val" for="dew"></output>
+            <input type="range" id="dew" aria-label="Highest dew point">
+            <p class="nw-hint">Dew point: how sticky the air feels</p>
+          </fieldset>
+
+          <fieldset class="nw-ctl">
+            <legend>Daylight, at least</legend>
+            <output class="nw-val" id="day-val" for="day"></output>
+            <input type="range" id="day" min="0" max="15" step="1" aria-label="Fewest hours of daylight">
+            <p class="nw-hint">Sunrise to sunset on the 15th</p>
+          </fieldset>
+        </div>
+      </details>
+
+      <div class="nw-filters">
+        <label class="nw-filter">
+          <span>Region</span>
+          <select id="region" aria-label="Region"><option value="">Whole world</option></select>
+        </label>
+        <label class="nw-filter">
+          <span>Flight from home</span>
+          <select id="flight" aria-label="Flight time from home">
+            <option value="0">Any flight time</option>
+            <option value="3">Under 3 h flight</option>
+            <option value="5">Under 5 h flight</option>
+            <option value="8">Under 8 h flight</option>
+            <option value="12">Under 12 h flight</option>
+          </select>
+        </label>
+        <div class="nw-filter nw-home">
+          <span>Home</span>
+          <button type="button" id="home-btn" class="nw-home-btn" aria-haspopup="dialog" aria-expanded="false"></button>
+          <div class="nw-home-pop" id="home-pop" role="dialog" aria-label="Choose your home city" hidden>
+            <label class="nw-sr" for="home-search">Home city</label>
+            <input id="home-search" type="search" placeholder="Type a city" autocomplete="off" spellcheck="false"
+              role="combobox" aria-expanded="false" aria-controls="home-list" aria-autocomplete="list">
+            <ul id="home-list" class="nw-search-list" role="listbox" aria-label="Home city choices"></ul>
+            <button type="button" class="nw-linkbtn" id="home-reset">Reset to Washington Dulles (IAD)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="nw-main">
+        <figure class="nw-map-card" id="map-card">
+          <div class="nw-map-head">
+            <figcaption class="nw-map-title" id="map-title">Loading the map&hellip;</figcaption>
+            <ul class="nw-legend" id="legend" aria-label="Match legend"></ul>
+          </div>
+          <div class="nw-map" id="map">
+            <svg id="map-svg" role="img" aria-labelledby="map-title map-desc"><desc id="map-desc"></desc></svg>
+            <div class="nw-tip" id="tip" role="presentation" hidden></div>
+            <div class="nw-zoom" role="group" aria-label="Map zoom">
+              <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+              <button type="button" id="zoom-out" aria-label="Zoom out">&minus;</button>
+              <button type="button" id="zoom-reset" aria-label="Show the whole world">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.6 2.6 14.4 0 17M12 3.5c-2.6 2.6-2.6 14.4 0 17"/></svg>
+              </button>
+            </div>
+            <p class="nw-map-hint" id="map-hint"></p>
+          </div>
+        </figure>
+
+        <aside class="nw-side" id="side" aria-label="Results">
+          <div class="nw-list-view" id="list-view">
+            <div class="nw-side-head">
+              <h2 id="list-title">Best matches</h2>
+              <p class="nw-side-sub" id="list-sub"></p>
+            </div>
+            <ol class="nw-list" id="list"></ol>
+            <button type="button" class="nw-more" id="more" hidden>Show more</button>
+          </div>
+          <div class="nw-detail" id="detail" hidden tabindex="-1" aria-labelledby="d-name"></div>
+        </aside>
+      </div>
+      <p class="nw-live nw-sr" id="live" aria-live="polite"></p>
+    </section>
+
+    <section class="wrap nw-about" id="about-data" aria-labelledby="about-h">
+      <p class="eyebrow">Method</p>
+      <h2 id="about-h">About the data</h2>
+      <div class="nw-about-grid">
+        <div class="nw-about-col">
+          <h3>What a dot means</h3>
+          <p>Each dot is a city. Its color is a match score from 0 to 100 for the chosen month. The score starts at 100 and loses points for every way the month's usual weather falls outside your settings:</p>
+          <p class="nw-formula nw-formula-big" id="formula-about"></p>
+          <p><strong>Two of us.</strong> Each traveler sets their own range, rain limit and muggy limit, and gets their own score. A place is only as good as it is for the less happy of you, so the map and the list use the <em>lower</em> of the two scores. The list and the city panel show both scores side by side, and say who would like it and who would not.</p>
+          <p>In the ranked list, ties go first to well-known travel destinations, then to the city whose high is nearest the middle of your range. &ldquo;Best months&rdquo; are the months that score 75 or more.</p>
+          <h3>The numbers</h3>
+          <ul class="nw-about-list">
+            <li><strong>High and low</strong>: the average daily maximum and minimum temperature, 1991&ndash;2020.</li>
+            <li><strong>Rainy days</strong>: the average number of days with at least 1&nbsp;mm (0.04&nbsp;in) of rain or snow (melted). <strong>Amount</strong> is the monthly total.</li>
+            <li><strong>Dew point</strong>: the temperature at which the air would be saturated. It tells you how humid the air feels: under 55&nbsp;&deg;F (13&nbsp;&deg;C) is dry, 55&ndash;65&nbsp;&deg;F is noticeable, over 65&nbsp;&deg;F (18&nbsp;&deg;C) is muggy and over 70&nbsp;&deg;F (21&nbsp;&deg;C) is oppressive.</li>
+            <li><strong>Daylight</strong>: hours from sunrise to sunset on the 15th of the month, calculated from the city's latitude.</li>
+            <li><strong>Sunshine</strong> (where the station measures it): average hours of bright sun per day.</li>
+            <li><strong>Flight time</strong>: great-circle distance from your home at about 820&nbsp;km/h (510&nbsp;mph), plus 35 minutes for take-off and landing. Real schedules vary with winds and routes.</li>
+          </ul>
+        </div>
+        <div class="nw-about-col">
+          <h3>Sources</h3>
+          <ul class="nw-sources">
+            <li><a href="https://www.ncei.noaa.gov/products/wmo-climate-normals" target="_blank" rel="noopener noreferrer">WMO Climatological Standard Normals 1991&ndash;2020</a>, submitted by 141 national weather services and archived by NOAA NCEI (accession 0253808). Highs, lows, rain, rainy days, vapour pressure (for dew point) and sunshine for most cities outside the U.S. Free and open.</li>
+            <li><a href="https://www.ncei.noaa.gov/products/land-based-station/us-climate-normals" target="_blank" rel="noopener noreferrer">NOAA U.S. Climate Normals 1991&ndash;2020</a> for U.S. cities and territories, including downtown stations. Public domain.</li>
+            <li>Monthly <a href="https://opendata.dwd.de/climate_environment/CDC/observations_global/CLIMAT/" target="_blank" rel="noopener noreferrer">CLIMAT reports</a> from the Deutscher Wetterdienst (DWD) Climate Data Center, averaged here over 1991&ndash;2020, where a country published no normals, and for rainy days and humidity that a normal leaves out. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.</li>
+            <li><a href="https://dev.meteostat.net/" target="_blank" rel="noopener noreferrer">Meteostat</a> normals and daily data, where the sets above have no nearby station. <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC 4.0</a>.</li>
+            <li><a href="https://www.ncei.noaa.gov/access/metadata/landing-page/bin/iso?id=gov.noaa.ncdc:C00516" target="_blank" rel="noopener noreferrer">NOAA Global Summary of the Day</a>, 2011&ndash;2020: dew point where no vapour pressure normal exists, and as a last resort the whole record. Public domain.</li>
+            <li><a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a> cities over 15,000 people: names, positions, heights and population. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.</li>
+            <li><a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth</a> 1:50m countries, via <a href="https://github.com/topojson/world-atlas" target="_blank" rel="noopener noreferrer">world-atlas</a>. Public domain.</li>
+            <li>Built with <a href="https://d3js.org/" target="_blank" rel="noopener noreferrer">D3</a> and <a href="https://github.com/topojson/topojson-client" target="_blank" rel="noopener noreferrer">topojson-client</a> (ISC licenses, in <code>vendor/</code>).</li>
+          </ul>
+          <h3>Method</h3>
+          <p id="method-count">Cities come from GeoNames: hand-picked travel destinations, every capital, then the largest cities in each country, spaced out so that no part of the map crowds out the rest.</p>
+          <p>Each city uses one station: the nearest one within 50&nbsp;km whose height is within 400&nbsp;m of the city (150&nbsp;m past 25&nbsp;km). Published 1991&ndash;2020 normals come first: NOAA's for the U.S., the WMO set elsewhere. Highs and lows are moved to the city's height at 6.5&nbsp;&deg;C per km. Dew point comes from the station's mean vapour pressure.</p>
+          <p>Where a gap remains, the build counts rainy days from daily records, but only from stations whose daily rain adds up to within 20&ndash;25% of the published monthly total, so a station that skipped reports cannot pass for a dry one. Cities that still lack a full year of highs, lows, rain and dew point are left out, as are any that fail plausibility checks. The city panel names the station, its distance and every source it used.</p>
+          <h3>Limits</h3>
+          <ul class="nw-about-list">
+            <li>These are 30-year averages, not a forecast. A given year can be hotter, wetter or drier.</li>
+            <li>One station stands in for a whole city. Coasts, hills and big cities have their own microclimates: an airport by the sea can be several degrees cooler than downtown.</li>
+            <li>Some countries did not share normals, so parts of Africa and Central Asia have few dots.</li>
+            <li>Some values come from daily summaries for 2011&ndash;2020 rather than the full 30 years; the city panel says when.</li>
+            <li>Rainy days count days with 1&nbsp;mm or more. Some national tables use other limits (India uses 2.5&nbsp;mm), so their published counts can differ.</li>
+            <li>The score ignores wind, sea temperature, sunshine and air quality.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <p>&copy; 2026 Brendan Pan &nbsp;&middot;&nbsp; Yuna &amp; Leo approved</p>
+      <ul class="footer-links">
+        <li><a href="mailto:panbrendan@gmail.com">Email</a></li>
+        <li><a href="https://github.com/panbrendan" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+        <li><a href="https://www.linkedin.com/in/brpan/" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <script src="../../js/main.js"></script>
+  <script src="vendor/d3.min.js"></script>
+  <script src="vendor/topojson-client.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

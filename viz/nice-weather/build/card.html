@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Share card (build tool)</title>
+<!-- Renders card.jpg (1200x630). Not linked from the site: build/card.mjs screenshots it. -->
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  body { background: #f6f1e9; color: #1d1a16; font-family: Inter, sans-serif; position: relative; }
+  .text { position: absolute; left: 64px; top: 64px; width: 380px; }
+  .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 15px; letter-spacing: .09em; text-transform: uppercase; color: #7d7468; }
+  .eyebrow i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #c0532e; margin-right: 10px; vertical-align: 1px; }
+  h1 { font-family: Fraunces, serif; font-weight: 400; font-size: 66px; line-height: 1.02; letter-spacing: -.025em; margin: 22px 0 20px; }
+  h1 em { color: #c0532e; }
+  p { font-size: 21px; line-height: 1.45; color: #4a443c; }
+  ul { list-style: none; margin-top: 30px; display: grid; gap: 9px; font-size: 17px; color: #4a443c; }
+  li { display: flex; align-items: center; gap: 10px; }
+  li span { width: 13px; height: 13px; border-radius: 50%; }
+  .map { position: absolute; right: 28px; top: 150px; width: 730px; }
+  .land { fill: #ece4d6; stroke: #f6f1e9; stroke-width: .6px; }
+  .b0 { fill: #c8bdae; } .b1 { fill: #5cb0a2; } .b2 { fill: #2b9384; } .b3 { fill: #007467; } .b4 { fill: #00544b; }
+  circle { stroke: #f6f1e9; stroke-width: .8px; }
+  .month { position: absolute; right: 56px; top: 64px; font-family: Fraunces, serif; font-style: italic; font-size: 34px; color: #c0532e; }
+  .month small { font-family: Inter, sans-serif; font-style: normal; font-size: 16px; color: #7d7468; margin-right: 10px; }
+  .site { position: absolute; left: 64px; bottom: 50px; font-size: 16px; color: #7d7468; }
+</style>
+</head>
+<body>
+  <div class="text">
+    <p class="eyebrow"><i></i>Travel &amp; climate</p>
+    <h1>Nice Weather <em>Finder</em></h1>
+    <p>Where is the weather nice in the month you can travel? 1,341 cities, 30 years of climate normals.</p>
+    <ul>
+      <li><span style="background:#00544b"></span>Ideal match</li>
+      <li><span style="background:#2b9384"></span>Good match</li>
+      <li><span style="background:#c8bdae"></span>Not your kind of weather</li>
+    </ul>
+  </div>
+  <div class="month"><small>Mild highs, 65–80°F, in</small>May</div>
+  <svg class="map" id="map"></svg>
+  <p class="site">panbrendan.github.io</p>
+<script src="../vendor/d3.min.js"></script>
+<script src="../vendor/topojson-client.min.js"></script>
+<script>
+(async () => {
+  const [d, w] = await Promise.all([fetch('../data/cities.json').then(r => r.json()), fetch('../data/world.json').then(r => r.json())]);
+  const land = topojson.feature(w, w.objects.countries);
+  const W = 730;
+  const proj = d3.geoEqualEarth().rotate([-10, 0]).fitWidth(W, land);
+  const path = d3.geoPath(proj);
+  const b = path.bounds(land);
+  const H = Math.ceil(b[1][1] - b[0][1]);
+  proj.translate([proj.translate()[0], proj.translate()[1] - b[0][1]]);
+  const svg = d3.select('#map').attr('viewBox', `0 0 ${W} ${H}`).attr('width', W).attr('height', H);
+  svg.append('g').selectAll('path').data(land.features).join('path').attr('class', 'land').attr('d', path);
+  // the page's default settings: highs 65-80°F, <= 8 rainy days, dew point <= 60°F, in May
+  const m = 4, lo = (65 - 32) / 1.8, hi = (80 - 32) / 1.8, dp = (60 - 32) / 1.8;
+  const score = c => {
+    const h = c.h[m] / 10;
+    let pen = 9 * Math.max(0, lo - h, h - hi) + 5 * Math.max(0, c.w[m] / 10 - 8) + 9 * Math.max(0, c.d[m] / 10 - dp);
+    return Math.max(0, Math.round(100 - pen));
+  };
+  const bin = s => s >= 90 ? 4 : s >= 75 ? 3 : s >= 60 ? 2 : s >= 40 ? 1 : 0;
+  const cities = d.cities.map(c => ({ c, s: score(c) })).sort((a, b) => a.s - b.s);
+  svg.append('g').selectAll('circle').data(cities).join('circle')
+    .attr('class', x => 'b' + bin(x.s))
+    .attr('cx', x => proj([x.c.lon, x.c.lat])[0]).attr('cy', x => proj([x.c.lon, x.c.lat])[1])
+    .attr('r', x => bin(x.s) === 0 ? 2.2 : 3.4);
+  document.body.dataset.ready = '1';
+})();
+</script>
+</body>
+</html>
