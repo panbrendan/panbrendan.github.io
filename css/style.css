@@ -1172,6 +1172,7 @@ footer {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
   gap: 24px;
+  margin-bottom: clamp(56px, 8vw, 112px);
 }
 
 .viz-card {

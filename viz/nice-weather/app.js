@@ -636,7 +636,14 @@
         return !ev.button;
       })
       .on('start', ev => { if (ev.sourceEvent && ev.sourceEvent.type === 'mousedown') svg.classed('grabbing', true); })
-      .on('zoom', ev => { map.t = ev.transform; placeDots(); placeMarks(); placeLabels(); hideTip(); })
+      .on('zoom', ev => {
+        // One transform for every layer: the land group takes it as an SVG transform (borders keep
+        // their width through vector-effect), and dots, rings and labels are placed with the same
+        // transform in screen space, so their size and text stay readable at any zoom.
+        map.t = ev.transform;
+        map.gLand.attr('transform', map.t.toString());
+        placeDots(); placeMarks(); placeLabels(); hideTip();
+      })
       .on('end', () => svg.classed('grabbing', false));
     svg.call(map.zoom).on('dblclick.zoom', null);
 
@@ -674,7 +681,7 @@
     map.w = w; map.h = h; map.proj = proj; map.path = d3.geoPath(proj);
     map.svg.attr('viewBox', `0 0 ${w} ${h}`).attr('width', w).attr('height', h);
     map.zoom.extent([[0, 0], [w, h]]).translateExtent([[0, 0], [w, h]]);
-    map.gLand.selectAll('path').data(map.land.features).join('path').attr('d', map.path);
+    map.gLand.attr('transform', null).selectAll('path').data(map.land.features).join('path').attr('d', map.path);
     map.pts = CITIES.map(c => proj([c.lon, c.lat]));
     map.r = w < 500 ? 2.6 : w < 900 ? 3.1 : 3.6;
     map.gDots.selectAll('circle').data(CITIES, c => c.i).join('circle');

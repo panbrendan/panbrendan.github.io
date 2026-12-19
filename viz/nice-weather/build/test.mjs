@@ -231,6 +231,78 @@ for (const [label, vp] of [['desktop', { width: 1440, height: 900 }], ['mobile',
   }
 }
 
+// ── zoom keeps dots on the land ──
+// After each zoom or pan, a set of inland cities must still sit on a land shape. Checked with
+// document.elementsFromPoint at each dot's screen center, at device pixel ratio 1 and 2.
+{
+  const INLAND = [['Denver', 'US'], ['Madrid', 'ES'], ['Nairobi', 'KE'], ['New Delhi', 'IN'], ['Chengdu', 'CN'],
+    ['Brasília', 'BR'], ['Alice Springs', 'AU'], ['Ulaanbaatar', 'MN'], ['Kano', 'NG'], ['La Paz', 'BO'],
+    ['Kazan', 'RU'], ['Kansas City', 'US'], ['Tehran', 'IR'], ['Harare', 'ZW'], ['Calgary', 'CA'],
+    ['Ankara', 'TR'], ['Riyadh', 'SA'], ['Bamako', 'ML'], ['Omsk', 'RU'], ['Lanzhou', 'CN'],
+    ['Winnipeg', 'CA'], ['Salt Lake City', 'US'], ['Bloemfontein', 'ZA']];
+  const onLand = page => page.evaluate(list => {
+    const box = document.getElementById('map-svg').getBoundingClientRect();
+    const dots = [...document.querySelectorAll('#map-svg .nw-dots circle')];
+    let visible = 0, land = 0, found = 0;
+    const misses = [];
+    for (const [n, cc] of list) {
+      const el = dots.find(d => d.__data__ && d.__data__.n === n && d.__data__.c === cc);
+      if (!el) continue;
+      found++;
+      const r = el.getBoundingClientRect();
+      const x = r.x + r.width / 2, y = r.y + r.height / 2;
+      if (x < box.left + 4 || x > box.right - 4 || y < box.top + 4 || y > box.bottom - 4) continue;
+      if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) continue;
+      visible++;
+      const hit = document.elementsFromPoint(x, y).some(e => e.tagName.toLowerCase() === 'path' && e.closest('.nw-land'));
+      if (hit) land++; else misses.push(n);
+    }
+    return { found, visible, land, misses };
+  }, INLAND);
+  for (const dpr of [1, 2]) {
+    const { page, errors } = await open({ width: 1512, height: 734, deviceScaleFactor: dpr }, 'light', '#m=8&u=f&t=65_80&rd=8&dp=60');
+    const view = async () => { await page.evaluate(() => window.scrollTo(0, document.getElementById('map-card').getBoundingClientRect().top + scrollY - 80)); await sleep(250); };
+    const step = async (name, act, minVisible = 3) => {
+      await view();
+      await act();
+      await sleep(800);
+      await view();
+      const r = await onLand(page);
+      ok(`zoom dpr${dpr}: ${name}: inland dots sit on land`, r.visible >= minVisible && r.land === r.visible,
+        `${r.land}/${r.visible} on land (${r.found} cities in data)${r.misses.length ? ', off land: ' + r.misses.join(', ') : ''}`);
+      await (await page.$('#map-card')).screenshot({ path: `${shots}/zoom-dpr${dpr}-${name.replace(/\W+/g, '-')}.png` });
+    };
+    await step('world view', async () => {}, 15);
+    await step('zoom in x2', async () => { await page.click('#zoom-in'); await sleep(500); await page.click('#zoom-in'); });
+    await step('drag pan', async () => {
+      const b = await (await page.$('#map-svg')).boundingBox();
+      const x = b.x + b.width / 2, y = b.y + b.height / 2;
+      await page.mouse.move(x, y); await page.mouse.down();
+      for (let i = 1; i <= 10; i++) await page.mouse.move(x - 18 * i, y + 6 * i);
+      await page.mouse.up();
+    });
+    await step('ctrl wheel zoom', async () => {
+      // from the world view, zoom toward Tehran with Ctrl + scroll (a trackpad pinch sends the same)
+      await page.click('#zoom-reset'); await sleep(700);
+      const t = await page.evaluate(() => {
+        const el = [...document.querySelectorAll('#map-svg .nw-dots circle')].find(d => d.__data__.n === 'Tehran');
+        const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      });
+      await page.mouse.move(t.x, t.y);
+      await page.keyboard.down('Control'); await page.mouse.wheel({ deltaY: -60 }); await page.keyboard.up('Control');
+      await sleep(300);
+      const k = await page.evaluate(() => d3.zoomTransform(document.getElementById('map-svg')).k);
+      ok(`zoom dpr${dpr}: Ctrl + scroll zooms the map`, k > 1.1, `k=${k.toFixed(2)}`);
+    });
+    await step('city from search', async () => {
+      await page.click('#search'); await page.type('#search', 'denver'); await sleep(150); await page.keyboard.press('Enter');
+    });
+    await step('whole world', async () => { await page.click('#zoom-reset'); }, 15);
+    ok(`zoom dpr${dpr}: no console errors`, errors.length === 0, errors.slice(0, 3).join(' | '));
+    await page.close();
+  }
+}
+
 // ── mobile interactions ──
 {
   const { page, errors } = await open({ width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, 'light', '#m=7');

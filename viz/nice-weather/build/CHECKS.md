@@ -110,12 +110,21 @@ Labels inside score fills follow APCA: white on all light-mode steps except Poor
 ## 4. Page checks (puppeteer, 390 px and 1440 px, light and dark)
 
 `test.mjs` (in this folder), served by `python3 -m http.server` started and
-stopped in the same command. Last run: **112 of 112 passed**. It checks, per viewport
+stopped in the same command. Last run: **128 of 128 passed**. It checks, per viewport
 and theme: no console errors or warnings, no failed requests, no requests outside this
 site and Google Fonts, no sideways scroll; and month play/pause, arrow keys on the
 month strip, every slider, °F/°C round trip, rain-amount mode, search (keyboard),
 list click, map hover tooltip, map click, zoom buttons, region filter, a visible focus
 ring reached with Tab, and restoring month, units, range and city from a URL hash.
+
+Map alignment, at device pixel ratio 1 and 2 in a 1512 × 734 window: after the world
+view, Zoom in twice, a drag-pan, Ctrl + scroll (also asserts the zoom changed), opening
+Denver from search, and "Show the whole world", every visible dot of 23 inland cities
+(Denver, Madrid, Nairobi, New Delhi, Chengdu, Brasília, Alice Springs, Ulaanbaatar,
+Kano, La Paz, Kazan, Kansas City, Tehran, Harare, Calgary and 8 more) must have a land
+shape under its centre (`document.elementsFromPoint`). This test was added after a bug
+where zooming moved the dots but not the land; it fails on the old code (6 of 14) and
+passes on the fix.
 
 Two-of-us mode, at both sizes and both themes: the toggle (by mouse and by keyboard),
 traveler tabs, names, B starting as a copy of A, B's own range, the formula's
