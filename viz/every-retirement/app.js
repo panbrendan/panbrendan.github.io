@@ -7,10 +7,11 @@
   const SVG = 'http://www.w3.org/2000/svg';
   const root = $('er');
 
-  const DEFAULTS = { p: 1000000, r: 4, n: 30, s: 60, f: 0.1, rule: 'constant', y: null, lens: 'total' };
+  const DEFAULTS = { p: 1000000, r: 4, n: 30, s: 60, f: 0.1, rule: 'constant', y: null, lens: 'total', chg: [] };
+  const MAX_CHANGES = 6;
   const KPI_LABELS = {
     total: ['Success rate', 'Safe withdrawal rate', 'Worst start year', 'Lowest balance', 'Median end balance', 'Paid by dividends'],
-    div: ['Years fully covered', 'Typical coverage', 'Worst stretch', 'Sold to fill the gap', 'Yield needed', 'Best start for dividends'],
+    div: ['Years fully covered', 'Typical coverage', 'Longest selling stretch', 'Sold to fill the gap', 'Yield needed', 'Best start for dividends'],
   };
   const LENS_BINS = [
     { v: '--er-mid', label: 'none', group: 'Years dividends paid it all' },
@@ -19,6 +20,7 @@
     { v: '--er-h3', label: '50\u201375%' },
     { v: '--er-h4', label: '75\u201399%' },
     { v: '--er-h5', label: 'every year' },
+    { v: '--er-nowd', label: 'no withdrawal needed' },
   ];
   const LIMITS = { p: [1000, 1e10], r: [0.5, 15], n: [10, 50], s: [0, 100], f: [0, 2] };
   const RATES = Array.from({ length: 29 }, (_, i) => Math.round((0.02 + i * 0.0025) * 1e4) / 1e4);
@@ -54,8 +56,8 @@
     { v: '--er-r3', label: '10+ yrs early', group: 'Ran out' },
     { v: '--er-r2', label: '5\u201310 yrs early' },
     { v: '--er-r1', label: 'under 5 yrs early' },
-    { v: '--er-mid', label: 'under 25% left', group: 'Lasted' },
-    { v: '--er-c1', label: '25\u2013100% left' },
+    { v: '--er-mid', label: 'under 25% of start left', group: 'Lasted' },
+    { v: '--er-c1', label: '25\u2013100% of start left' },
     { v: '--er-c2', label: '1\u20132\u00d7 start' },
     { v: '--er-c3', label: '2\u00d7 or more' },
   ];
@@ -63,7 +65,8 @@
 
   let json = null, D = null, infl = null, yields = null;
   const isLens = () => S.lens === 'div';
-  const S = Object.assign({}, DEFAULTS);
+  const S = Object.assign({}, DEFAULTS, { chg: [] });
+  let CH = null;   // later changes as engine arrays (null when none apply)
   let anchor = 'rate';
   let R = null, H = null;
   let C = {};
@@ -137,7 +140,9 @@
     document.querySelectorAll('input[name="lens"]').forEach(r => { r.checked = r.value === S.lens; });
     $('rule-hint').textContent = RULE_HINTS[S.rule];
     $('plan-summary').textContent = usd(S.p) + ' \u00b7 ' + usd(S.p * S.r / 100) + '/yr (' + rateTxt(S.r) + ') \u00b7 ' + S.n + ' yrs \u00b7 ' +
-      S.s + '/' + (100 - S.s) + ' \u00b7 ' + S.f.toFixed(2) + '% fee \u00b7 ' + ({ constant: 'same real amount', percent: '% of portfolio', guardrails: 'guardrails' })[S.rule];
+      S.s + '/' + (100 - S.s) + ' \u00b7 ' + S.f.toFixed(2) + '% fee \u00b7 ' + ({ constant: 'same real amount', percent: '% of portfolio', guardrails: 'guardrails' })[S.rule] +
+      (S.chg.some(c => c.a) ? ' \u00b7 ' + S.chg.filter(c => c.a).length + (S.chg.filter(c => c.a).length === 1 ? ' later change' : ' later changes') : '');
+    document.querySelectorAll('#changes-list .cg-year').forEach(i => { i.max = S.n; });
     [inputs.rate, inputs.n, inputs.s, inputs.f].forEach(setFill);
     inputs.rate.setAttribute('aria-valuetext', S.r.toFixed(2) + '% of the portfolio, ' + full(S.p * S.r / 100) + ' dollars a year');
     inputs.s.setAttribute('aria-valuetext', S.s + '% stocks, ' + (100 - S.s) + '% bonds');
@@ -146,6 +151,13 @@
   }
 
   const parseMoney = s => { const v = parseFloat(String(s).replace(/[^0-9.]/g, '')); return isFinite(v) ? v : NaN; };
+  const parseSigned = s => {
+    const t = String(s).replace(/[\u2212\u2013]/g, '-').replace(/[^0-9.-]/g, '');
+    if (t === '' || t === '-') return 0;
+    const v = parseFloat(t);
+    return isFinite(v) ? v : NaN;
+  };
+  const signedFull = v => (v < 0 ? '\u2212' : '') + full(Math.abs(v));
 
   function readHash() {
     const q = new URLSearchParams(location.hash.slice(1));
@@ -159,6 +171,15 @@
     const rule = q.get('rule');
     if (rule && rule in E.RULES) S.rule = rule;
     S.lens = q.get('lens') === 'div' ? 'div' : 'total';
+    S.chg = [];
+    for (const part of (q.get('c') || '').split('_')) {
+      const mt = /^([is])(-?\d+(?:\.\d+)?)\.(\d+)\.([eo])$/.exec(part);
+      if (!mt || S.chg.length >= MAX_CHANGES) continue;
+      const t = mt[1] === 'i' ? 'income' : 'spend';
+      let a = clamp(parseFloat(mt[2]), -1e9, 1e9);
+      if (t === 'income') a = Math.abs(a);
+      S.chg.push({ t, a: Math.round(a), y: clamp(parseInt(mt[3], 10), 1, LIMITS.n[1]), once: mt[4] === 'o' });
+    }
     const y = parseInt(q.get('y'), 10);
     S.y = isFinite(y) && D && y >= D.firstYear && y <= D.lastStartYear ? y : null;
     if (q.has('p') || q.has('r')) anchor = 'rate';
@@ -178,6 +199,7 @@
       q.set('rule', S.rule);
       if (S.y) q.set('y', S.y);
       if (isLens()) q.set('lens', 'div');
+      if (S.chg.length) q.set('c', S.chg.map(c => (c.t === 'income' ? 'i' : 's') + Math.round(c.a) + '.' + c.y + '.' + (c.once ? 'o' : 'e')).join('_'));
       const h = '#' + q.toString();
       if (location.hash !== h) history.replaceState(null, '', h);
     }, 150);
@@ -205,10 +227,132 @@
     });
   }
 
+  /* ── Later changes ──────────────────────────────────── */
+
+  const changesList = $('changes-list');
+
+  function setRowText(li, c) {
+    const i = +li.dataset.i;
+    li.querySelector('[data-l="a"]').textContent = c.once ? 'Amount' : 'Amount a year';
+    li.querySelector('[data-l="y"]').textContent = c.once ? 'In year' : 'From year';
+    const a = li.querySelector('[data-k="a"]');
+    a.inputMode = c.t === 'income' ? 'numeric' : 'text';
+    a.placeholder = c.t === 'income' ? '30,000' : '-12,000';
+    li.querySelector('.change-hint').hidden = c.t === 'income';
+    li.querySelector('[data-k="remove"]').setAttribute('aria-label', 'Remove change ' + (i + 1));
+  }
+
+  function changeRowEl(c, i) {
+    const li = document.createElement('li');
+    li.className = 'change-row';
+    li.dataset.i = i;
+    li.setAttribute('role', 'group');
+    li.setAttribute('aria-label', 'Change ' + (i + 1));
+    const id = k => 'cg-' + k + '-' + i;
+    li.innerHTML =
+      '<div class="change-grid">' +
+      '<div class="cf cf-type"><label for="' + id('t') + '">Type</label><select id="' + id('t') + '" data-k="t">' +
+      '<option value="income">Income</option><option value="spend">Spending change</option></select></div>' +
+      '<div class="cf cf-year"><label for="' + id('y') + '" data-l="y"></label><input class="num-input cg-year" id="' + id('y') + '" data-k="y" type="number" min="1" step="1" inputmode="numeric"></div>' +
+      '<div class="cf cf-amt"><label for="' + id('a') + '" data-l="a"></label><div class="money-input"><span aria-hidden="true">$</span>' +
+      '<input id="' + id('a') + '" data-k="a" type="text" autocomplete="off" aria-describedby="' + id('h') + '"></div>' +
+      '<p class="change-hint" id="' + id('h') + '">Use a minus sign for less spending.</p></div>' +
+      '<div class="cf cf-when"><label for="' + id('w') + '">When</label><select id="' + id('w') + '" data-k="w">' +
+      '<option value="every">Every year from then</option><option value="once">Once</option></select></div>' +
+      '<div class="cf cf-remove"><button type="button" class="change-remove" data-k="remove">Remove</button></div>' +
+      '</div><p class="change-note" hidden></p>';
+    li.querySelector('[data-k="t"]').value = c.t;
+    li.querySelector('[data-k="w"]').value = c.once ? 'once' : 'every';
+    li.querySelector('[data-k="a"]').value = c.a ? signedFull(c.a) : '';
+    const y = li.querySelector('[data-k="y"]');
+    y.value = c.y; y.max = S.n;
+    setRowText(li, c);
+    return li;
+  }
+
+  function renderChangeRows(focusIndex, focusKey) {
+    changesList.textContent = '';
+    S.chg.forEach((c, i) => changesList.appendChild(changeRowEl(c, i)));
+    $('changes-empty').hidden = S.chg.length > 0;
+    changesList.hidden = S.chg.length === 0;
+    const add = $('add-change');
+    add.disabled = S.chg.length >= MAX_CHANGES;
+    add.textContent = S.chg.length >= MAX_CHANGES ? 'Up to ' + MAX_CHANGES + ' changes' : 'Add a change';
+    if (focusIndex !== undefined) {
+      const el = focusIndex === null ? add : changesList.querySelector('[data-i="' + focusIndex + '"] [data-k="' + focusKey + '"]');
+      if (el) el.focus();
+    }
+  }
+
+  function renderChangeNotes() {
+    changesList.querySelectorAll('.change-row').forEach(li => {
+      const c = S.chg[+li.dataset.i], note = li.querySelector('.change-note');
+      if (!c) return;
+      let t = '';
+      if (c.y > S.n) t = 'Year ' + c.y + ' is after the ' + S.n + '-year retirement, so it is ignored.';
+      else if (c.t === 'spend' && S.rule === 'percent') t = 'Ignored: the % of portfolio rule always spends its share of the portfolio.';
+      note.textContent = t;
+      note.hidden = !t;
+    });
+    const g = $('changes-note');
+    const show = S.rule === 'percent' && S.chg.length > 0;
+    g.textContent = show ? 'With % of portfolio, income adds to what you can spend; it does not change the portfolio.' : '';
+    g.hidden = !show;
+  }
+
+  function onChangeEdit(e) {
+    const el = e.target, k = el.dataset && el.dataset.k;
+    if (!k || k === 'remove') return;
+    const li = el.closest('li'), i = +li.dataset.i, c = S.chg[i];
+    if (!c) return;
+    if (k === 't') {
+      c.t = el.value === 'spend' ? 'spend' : 'income';
+      if (c.t === 'income') { c.a = Math.abs(c.a); li.querySelector('[data-k="a"]').value = c.a ? signedFull(c.a) : ''; }
+      setRowText(li, c);
+    } else if (k === 'w') {
+      c.once = el.value === 'once';
+      setRowText(li, c);
+    } else if (k === 'a') {
+      const v = parseSigned(el.value);
+      if (!isFinite(v)) return;
+      c.a = clamp(Math.round(c.t === 'income' ? Math.abs(v) : v), -1e9, 1e9);
+      if (e.type === 'change') el.value = c.a ? signedFull(c.a) : '';
+    } else if (k === 'y') {
+      const v = parseInt(el.value, 10);
+      if (!isFinite(v)) return;
+      c.y = clamp(v, 1, LIMITS.n[1]);
+      if (e.type === 'change') el.value = c.y;
+    }
+    changed();
+  }
+
+  function bindChanges() {
+    changesList.addEventListener('input', onChangeEdit);
+    changesList.addEventListener('change', onChangeEdit);
+    changesList.addEventListener('click', e => {
+      const b = e.target.closest('[data-k="remove"]');
+      if (!b) return;
+      const i = +b.closest('li').dataset.i;
+      S.chg.splice(i, 1);
+      renderChangeRows(S.chg.length ? Math.min(i, S.chg.length - 1) : null, 'remove');
+      changed();
+      $('announce').textContent = 'Change ' + (i + 1) + ' removed.';
+    });
+    $('add-change').addEventListener('click', () => {
+      if (S.chg.length >= MAX_CHANGES) return;
+      S.chg.push({ t: 'income', a: 0, y: Math.min(8, S.n), once: false });
+      renderChangeRows(S.chg.length - 1, 'a');
+      changed();
+      $('announce').textContent = 'Change ' + S.chg.length + ' added. Enter an amount.';
+    });
+  }
+
   /* ── Compute ────────────────────────────────────────── */
 
+  const engineRows = () => S.chg.map(c => ({ type: c.t === 'income' ? 'income' : 'spend', amount: c.a, year: c.y, once: c.once }));
   function params() {
-    return { stocks: S.s / 100, years: S.n, fee: S.f / 100, rate: S.r / 100, rule: S.rule };
+    CH = E.buildChanges(engineRows(), S.n, S.p, S.rule);
+    return { stocks: S.s / 100, years: S.n, fee: S.f / 100, rate: S.r / 100, rule: S.rule, changes: CH };
   }
   function compute() {
     const p = params();
@@ -244,6 +388,34 @@
 
   /* ── Render: text ───────────────────────────────────── */
 
+  // how far a retiree's spending fell below its own first year (null if it never did)
+  function dropFromFirst(run) {
+    const first = run.spend[0];
+    return first > 0 && run.minSpend < first - 1e-9 ? 1 - run.minSpend / first : null;
+  }
+  // Dividend shares are shown up to 200%; more reads "200%+". A year with no withdrawal
+  // (income covers all spending) has no share at all (NaN): it is its own state.
+  const COV_CAP = 2;
+  const capCov = v => Math.min(v, COV_CAP);
+  const capTxt = v => v >= COV_CAP ? pct(COV_CAP) + '+' : pct(v);
+  const covTxt = capTxt;
+  // Plain words for years with no withdrawal: a run, or the whole plan (R.lens)
+  function noWdText(run) {
+    if (run) {
+      if (run.firstNoWd < 0) return '';
+      return run.noWdAfter ? 'From year ' + (run.firstNoWd + 1) + ' the income covers all spending, so nothing is withdrawn.'
+        : 'In ' + run.noWdYrs + ' of its years the income covered all spending, so nothing was withdrawn (first in year ' + (run.firstNoWd + 1) + ').';
+    }
+    const Z = R.lens;
+    if (!Z.yearsNoWd) return '';
+    if (Z.noWdFrom !== null) return 'From year ' + (Z.noWdFrom + 1) + ' the income covers all spending, so nothing is withdrawn.';
+    return 'In ' + pct(Z.shareNoWd) + ' of retirement years the income covered all spending, so nothing was withdrawn.';
+  }
+  // with later changes, dividends cover what is taken from the portfolio, not all spending
+  const wdWord = () => CH ? 'withdrawal from the portfolio' : 'spending';
+  const changesNote = () => CH ? ' Includes your ' + CH.count + (CH.count === 1 ? ' later change.' : ' later changes.') +
+    (R && R.lens.yearsNoWd ? ' ' + noWdText() : '') : '';
+
   function yearRanges(list) {
     const out = [];
     for (let i = 0; i < list.length; i++) {
@@ -268,28 +440,29 @@
     const b = document.createElement('b');
     if (S.rule === 'percent') {
       main.append('No retirement ran out, because spending follows the portfolio.');
-      const lean = s.leanest;
-      sub.textContent = 'The cost is in the spending: for the ' + lean.year + ' retiree it fell to ' + usd(lean.minSpend * P) +
-        ' a year, ' + pct(1 - lean.minSpend / (S.r / 100)) + ' below the first year.';
+      const lean = s.leanest, drop = dropFromFirst(lean);
+      sub.textContent = (drop === null ? 'Spending never fell below its first year.'
+        : 'The cost is in the spending: for the ' + lean.year + ' retiree it fell to ' + usd(lean.minSpend * P) +
+          ' a year, ' + pct(drop) + ' below its first year.') + changesNote();
       return;
     }
     if (s.failed === 0) {
       b.textContent = 'Every';
       main.append(b, ' retirement since ' + s.firstCounted + ' would have lasted ' + L + ' years.');
       const w = s.worst;
-      let t = 'All ' + s.count + ' start years from ' + range + ' made it. The closest call started in ' + w.year + ' and ended with ' + usd(w.end * P) + '.';
+      let t = 'All ' + s.count + ' start years from ' + range + ' made it (later starts have not reached ' + L + ' years yet). The closest call started in ' + w.year + ' and ended with ' + usd(w.end * P) + '.';
       if (S.rule === 'guardrails') t += ' The leanest year (' + s.leanest.year + ' start) paid ' + usd(s.leanest.minSpend * P) + '.';
-      sub.textContent = t;
+      sub.textContent = t + changesNote();
     } else {
       const share = (s.count - s.failed) / s.count;
       b.textContent = (share > 0.99 ? '99' : Math.round(share * 100)) + '%';
       main.append(b, ' of retirements since ' + s.firstCounted + ' would have lasted ' + L + ' years.');
       const failedYears = R.runs.filter(r => r.counted && r.outcome === 'out').map(r => r.year);
       const ranges = yearRanges(failedYears);
-      let t = (s.count - s.failed) + ' of the ' + s.count + ' start years from ' + range + ' made it. ';
+      let t = (s.count - s.failed) + ' of the ' + s.count + ' start years from ' + range + ' made it (later starts have not reached ' + L + ' years yet). ';
       t += ranges.length <= 3 ? 'The ' + s.failed + ' that ran out started in ' + listText(ranges) + '.'
         : s.failed + ' ran out; the ' + s.worst.year + ' retiree ran out soonest, after ' + yrs(s.worst.lasted) + '.';
-      sub.textContent = t;
+      sub.textContent = t + changesNote();
     }
   }
 
@@ -307,14 +480,15 @@
     const share = s.failed === 0 ? 1 : Math.min(0.99, (s.count - s.failed) / s.count);
     set('k-success', Math.round(share * 100) + '%', (s.count - s.failed) + ' of ' + s.count + ' lasted ' + L + ' years' +
       (S.rule === 'percent' ? ' (this rule can\u2019t run out)' : ''));
-    set('k-swr', rateTxt(s.swr * 100), usd(s.swr * P) + ' a year, raised with inflation, survived every start. ' + s.swrYear + ' set the limit.');
+    set('k-swr', rateTxt(s.swr * 100), usd(s.swr * P) + ' a year, raised with inflation, lasted in every finished start year (' + s.firstCounted + '\u2013' + s.lastCounted + ')' +
+      (CH ? ', with your later changes' : '') + '. ' + s.swrYear + ' set the limit.');
     if (S.rule === 'constant') {
       const w = s.worst;
       set('k-worst', String(w.year), w.outcome === 'out' ? 'Ran out after ' + yrs(w.lasted) + '.' : 'Lowest ending balance: ' + usd(w.end * P) + '.');
     } else {
-      const w = s.leanest;
-      set('k-worst', String(w.year), 'Spending fell to ' + usd(w.minSpend * P) + ' in year ' + (w.minSpendYear + 1) + ', ' +
-        pct(1 - w.minSpend / (S.r / 100)) + ' below plan.');
+      const w = s.leanest, drop = dropFromFirst(w);
+      set('k-worst', String(w.year), drop === null ? 'Lowest spending: ' + usd(w.minSpend * P) + ' a year; it never fell below its first year.'
+        : 'Spending fell to ' + usd(w.minSpend * P) + ' in year ' + (w.minSpendYear + 1) + ', ' + pct(drop) + ' below its first year.');
     }
     if (s.failed > 0) {
       const ls = s.lowestSurvivor;
@@ -323,8 +497,11 @@
       const lo = s.lowest;
       set('k-low', usd(lo.min * P), lo.year + ' start, in ' + calYear(lo, lo.minAt) + ' (' + pct(1 - lo.min) + ' below the start).');
     }
-    set('k-median', usd(s.medianEnd * P), 'After ' + L + ' years, after inflation. You started with ' + usd(P) + '.');
-    set('k-div', isFinite(s.divCoverMedian) ? pct(s.divCoverMedian) : '\u2013', 'of a typical year\u2019s spending, for the median start year.');
+    set('k-median', usd(s.medianEnd * P), 'The middle result of the ' + s.count + ' finished start years after ' + L + ' years, in today\u2019s dollars. You started with ' + usd(P) + '.');
+    set('k-div', isFinite(s.divCoverMedian) ? capTxt(s.divCoverMedian) : '\u2013',
+      isFinite(s.divCoverMedian) ? 'of a typical year\u2019s withdrawal from the portfolio, for the median start year' +
+        (R.lens.yearsNoWd ? ', counting only years with a withdrawal. ' + noWdText() : '.')
+        : 'No year needed a withdrawal: the income covers all spending.');
     const counts = { out: 0, low: 0, up: 0, open: 0 };
     R.runs.forEach(r => counts[r.outcome]++);
     $('lg-out').textContent = counts.out; $('lg-low').textContent = counts.low;
@@ -347,14 +524,17 @@
       parts.push('With this plan it lasted all ' + L + ' years and ended at ' + usd(e * P) +
         (e >= 1 ? ' (' + trimZ(e.toFixed(1)) + '\u00d7 the start).' : ', ' + pct(1 - e) + ' below the start.'));
     }
-    if (S.rule !== 'constant') {
+    if (S.rule !== 'constant' || CH) {
       let lo = Infinity, hi = 0;
       for (let k = 0; k < run.years; k++) { lo = Math.min(lo, run.spend[k]); hi = Math.max(hi, run.spend[k]); }
       if (run.years > 0) parts.push('Spending ranged from ' + usd(lo * P) + ' to ' + usd(hi * P) + ' a year.');
     }
-    if (run.counted) parts.push('The most it could have spent (same real amount): ' + rateTxt(run.maxRate * 100) + ', or ' + usd(run.maxRate * P) + ' a year.');
-    const dv = E.median(Array.from(run.div.subarray(0, run.years)).filter(v => v > 0));
-    if (isFinite(dv)) parts.push('Dividends paid ' + pct(dv) + ' of the spending in a typical year.');
+    if (run.counted) parts.push('The most it could have spent (same real amount' + (CH ? ', with your later changes' : '') + '): ' +
+      rateTxt(run.maxRate * 100) + ', or ' + usd(run.maxRate * P) + ' a year.');
+    if (isFinite(run.divMedian)) parts.push('Dividends paid ' + capTxt(run.divMedian) + ' of the withdrawal in a typical year' +
+      (run.firstNoWd >= 0 ? ' that had one.' : '.'));
+    const nw = noWdText(run);
+    if (nw) parts.push(nw);
     return parts.join(' ');
   }
 
@@ -550,7 +730,7 @@
       row1.append(k1, v1);
       const row2 = document.createElement('div'); row2.className = 'tt-row';
       const k2 = document.createElement('span'); k2.className = 'key key-line'; k2.style.setProperty('--k', C.muted);
-      const v2 = document.createElement('span'); v2.textContent = 'Median of ' + alive.length + ': ' + usd(med * S.p);
+      const v2 = document.createElement('span'); v2.textContent = 'Median of ' + alive.length + ' start years: ' + usd(med * S.p);
       row2.append(k2, v2);
       const note = document.createElement('div'); note.className = 'tt-note';
       note.textContent = hr.outcome === 'out' ? 'Ran out in ' + calYear(hr, hr.ranOut) + ' (after ' + yrs(hr.lasted) + ')'
@@ -640,8 +820,10 @@
   /* ── Dividend lens ──────────────────────────────────── */
 
   const LENS_LABEL = { g3: 'Dividends paid it all in most years', g2: 'Dividends paid it all in \u2153\u2013\u2154 of years', g1: 'Dividends paid it all in under \u2153 of years', open: 'Still going' };
-  const lensClass = r => !r.counted ? 'open' : r.covered / S.n > 2 / 3 ? 'g3' : r.covered / S.n >= 1 / 3 ? 'g2' : 'g1';
-  const lensBin = c => c <= 0 ? 0 : c < 0.25 ? 1 : c < 0.5 ? 2 : c < 0.75 ? 3 : c < 1 ? 4 : 5;
+  // share of the years that needed a withdrawal in which dividends paid all of it
+  const lensShare = r => { const need = S.n - r.noWdYrs; return need > 0 ? r.covered / need : 1; };
+  const lensClass = r => !r.counted ? 'open' : lensShare(r) > 2 / 3 ? 'g3' : lensShare(r) >= 1 / 3 ? 'g2' : 'g1';
+  const lensBin = c => c !== c ? 6 : c <= 0 ? 0 : c < 0.25 ? 1 : c < 0.5 ? 2 : c < 0.75 ? 3 : c < 1 ? 4 : 5;
 
   function yearlyYields() {
     const out = [];
@@ -671,36 +853,51 @@
       sub.textContent = 'Move the stock/bond slider to see how far dividends would have gone.';
       return;
     }
-    if (Z.yearsCovered === 0) {
-      main.append('Dividends alone never paid a full year of this plan\u2019s spending.');
+    const needOnly = Z.yearsNoWd > 0;
+    if (Z.yearsNeeding === 0) {
+      main.append('No withdrawal was ever needed: the income covers all spending.');
+    } else if (Z.yearsCovered === 0) {
+      main.append('Dividends alone never paid a full year of this plan\u2019s ' + wdWord() + '.');
     } else {
       const b = document.createElement('b');
       b.textContent = Z.shareCovered > 0.995 && Z.shareCovered < 1 ? '99%' : pct(Z.shareCovered);
-      main.append('Dividends alone covered all of the spending in ', b, ' of retirement years.');
+      main.append('Dividends alone covered all of the ' + wdWord() + ' in ', b, needOnly ? ' of the years that needed one.' : ' of retirement years.');
     }
     const need = neededYield(), ys = yieldStats(need);
-    sub.textContent = 'In a typical start year they covered ' + pct(Z.typical) + '. Year one needs a ' + rateTxt(need * 100) +
-      ' dividend yield on the stock part (' + rateTxt(S.r) + ' \u00f7 ' + S.s + '% stocks). The S&P Composite paid that much in ' +
-      pct(ys.before) + ' of months before 1990 and ' + pct(ys.after) + ' since. (' + s.count + ' complete start years.)';
+    sub.textContent = (needOnly ? noWdText() + ' ' : '') +
+      (isFinite(Z.typical) ? 'In a typical year' + (needOnly ? ' that needed a withdrawal' : '') + ', dividends paid ' + covTxt(Z.typical) + ' of the ' + wdWord() + '. ' : '') +
+      'Year one needs a ' + rateTxt(need * 100) +
+      ' dividend yield on the stock part (' + rateTxt(S.r) + ' \u00f7 ' + S.s + '% stocks' + (CH ? ', before later changes' : '') +
+      '). The S&P Composite paid that much in ' + pct(ys.before) + ' of months before 1990 and ' + pct(ys.after) + ' since. (' +
+      s.count + ' complete start years.)' + changesNote();
   }
 
   function renderKpisLens() {
     const Z = R.lens, s = R.summary, P = S.p, L = S.n;
     const set = (id, v, sub) => { $(id).textContent = v; $(id + '-sub').textContent = sub; };
     $('paths-title').textContent = 'Share of each year\u2019s spending paid by dividends';
-    set('k-success', pct(Z.shareCovered), Z.yearsCovered.toLocaleString('en-US') + ' of ' + Z.yearsTotal.toLocaleString('en-US') +
-      ' retirement years (' + s.count + ' start years \u00d7 ' + L + ').');
-    set('k-swr', isFinite(Z.typical) ? pct(Z.typical) : '\u2013', 'of the spending in a typical year, for the median start year.');
+    if (Z.yearsNoWd) {
+      set('k-success', isFinite(Z.shareCovered) ? pct(Z.shareCovered) : '\u2013', Z.yearsCovered.toLocaleString('en-US') + ' of the ' +
+        Z.yearsNeeding.toLocaleString('en-US') + ' years that needed a withdrawal. ' + Z.yearsNoWd.toLocaleString('en-US') +
+        ' more years needed none. ' + noWdText());
+    } else {
+      set('k-success', pct(Z.shareCovered), Z.yearsCovered.toLocaleString('en-US') + ' of ' + Z.yearsTotal.toLocaleString('en-US') +
+        ' retirement years (' + s.count + ' start years \u00d7 ' + L + ').');
+    }
+    set('k-swr', isFinite(Z.typical) ? capTxt(Z.typical) : '\u2013', isFinite(Z.typical)
+      ? 'of the ' + wdWord() + ' in a typical year' + (Z.yearsNoWd ? ' with a withdrawal' : '') + ', for the median start year.'
+      : 'No year needed a withdrawal.');
     const w = Z.worstStretch;
     set('k-worst', w ? w.sellRun + (w.sellRun === 1 ? ' year' : ' years') : '\u2013',
       Z.sellEveryYear > 0 ? 'in a row with a sale. ' + Z.sellEveryYear + ' of ' + s.count + ' start years had to sell something in every year.'
         : w ? 'in a row with a sale, for the ' + w.year + ' start (years ' + (w.sellRunAt + 1) + '\u2013' + (w.sellRunAt + w.sellRun) + ').' : '');
     set('k-low', usd(Z.medianSold * P), pct(Z.medianSold) + ' of the starting portfolio, sold over ' + L + ' years by the median start year (after inflation).');
     const need = neededYield(), ys = yieldStats(need);
-    set('k-median', isFinite(need) ? rateTxt(need * 100) : '\u2013', 'dividend yield on the stock part for dividends to pay year one. The S&P yield is ' +
+    set('k-median', isFinite(need) ? rateTxt(need * 100) : '\u2013', 'dividend yield on the stock part for dividends to pay year one' + (CH ? ' (before later changes)' : '') + '. The S&P yield is ' +
       rateTxt(ys.latest * 100) + ' now.');
     const b = Z.best;
-    set('k-div', b ? String(b.year) : '\u2013', b ? 'Dividends paid all of the spending in ' + b.covered + ' of ' + L + ' years.' : '');
+    set('k-div', b && Z.needOf(b) ? String(b.year) : '\u2013', b && Z.needOf(b) ? 'Dividends paid all of the ' + wdWord() + ' in ' + b.covered +
+      ' of the ' + Z.needOf(b) + ' years that needed one.' : 'No year needed a withdrawal.');
     const counts = { g1: 0, g2: 0, g3: 0, open: 0 };
     R.runs.forEach(r => counts[lensClass(r)]++);
     $('lg-g1').textContent = counts.g1; $('lg-g2').textContent = counts.g2;
@@ -711,10 +908,13 @@
 
   function runSentenceLens(run) {
     const P = S.p, L = S.n, parts = [];
-    const yrsTxt = run.counted ? L : run.years;
     if (S.s === 0) return 'With no stocks there are no dividends.';
-    parts.push('Dividends paid all of the spending in ' + run.covered + ' of ' + yrsTxt + ' years' + (run.counted ? '' : ' so far') +
-      (isFinite(run.divMedian) ? '; in a typical year, ' + pct(run.divMedian) + '.' : '.'));
+    const needYrs = (run.counted ? L : run.years) - run.noWdYrs;
+    if (needYrs > 0) parts.push('Dividends paid all of the ' + wdWord() + ' in ' + run.covered + ' of the ' + needYrs + ' years' +
+      (run.noWdYrs ? ' that needed one' : '') + (run.counted ? '' : ' so far') +
+      (isFinite(run.divMedian) ? '; in a typical year, ' + covTxt(run.divMedian) + '.' : '.'));
+    const nw = noWdText(run);
+    if (nw) parts.push(nw);
     parts.push('Sales filled the rest: ' + usd(run.sold * P) + ' in all, ' + pct(run.sold) + ' of the starting portfolio.');
     if (run.ranOut >= 0) parts.push('The money ran out in ' + calYear(run, run.ranOut) + '.');
     parts.push('The S&P dividend yield was ' + rateTxt(D.dy[run.start] * 100) + ' when this retirement started.');
@@ -727,21 +927,34 @@
     const m = { l: narrow ? 48 : 58, r: narrow ? 12 : 22, t: 14, b: 44 };
     const iw = Math.max(10, w - m.l - m.r), ih = Math.max(10, h - m.t - m.b);
     const L = S.n;
-    const maxes = R.runs.map(r => { let mx = 0; for (let k = 0; k < r.years; k++) if (r.div[k] > mx) mx = r.div[k]; return mx; }).sort((a, b) => a - b);
-    const q = (maxes[Math.floor(0.95 * (maxes.length - 1))] || 1) * 1.05;
-    const ymax = [1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 15, 20].find(v => v >= q) || q;
+    const maxes = R.runs.map(r => { let mx = 0; for (let k = 0; k < r.years; k++) if (!r.noWd[k] && capCov(r.div[k]) > mx) mx = capCov(r.div[k]); return mx; }).sort((a, b) => a - b);
+    const q = (maxes[Math.floor(0.95 * (maxes.length - 1))] || 1) * 1.02;
+    const ymax = [1.25, 1.5, 2].find(v => v >= q) || 2;
     return {
       w, h, m, iw, ih, L, ymax, narrow,
       xy: yrs => m.l + yrs / L * iw,
       y: v => m.t + ih - Math.min(v, ymax * 1.03) / ymax * ih,
     };
   }
-  // points of one coverage path: mid-year x, plus a drop to 0 where the money ran out
-  function lensPoints(run) {
-    const pts = [];
-    for (let k = 0; k < run.years; k++) pts.push([k + 0.5, run.div[k]]);
-    if (run.ranOut >= 0 && pts.length) pts.push([run.lasted / 12, 0]);
-    return pts;
+  // segments of one coverage path (mid-year x). Years with no withdrawal break the line;
+  // a drop to 0 marks where the money ran out.
+  function lensSegments(run) {
+    const segs = [];
+    let cur = null;
+    for (let k = 0; k < run.years; k++) {
+      if (run.noWd[k]) { cur = null; continue; }
+      if (!cur) { cur = []; segs.push(cur); }
+      cur.push([k + 0.5, capCov(run.div[k])]);
+    }
+    if (run.ranOut >= 0 && cur) cur.push([run.lasted / 12, 0]);
+    return segs;
+  }
+  const segD = (G, segs) => segs.map(seg => seg.map(([x, v], i) => (i ? 'L' : 'M') + G.xy(x).toFixed(1) + ' ' + G.y(v).toFixed(1)).join('')).join('');
+
+  // a muted marker and label where withdrawals stop for the whole plan
+  function drawNoWdMark(g, xAt, top, bottom, label, right) {
+    el('line', { x1: xAt, x2: xAt, y1: top, y2: bottom, stroke: C.muted, 'stroke-width': 1, 'stroke-dasharray': '2 3' }, g);
+    svgText(g, xAt + (right ? 6 : -6), top + 12, label, { 'text-anchor': right ? 'start' : 'end', class: 't-label halo' });
   }
 
   function renderPathsLens() {
@@ -763,7 +976,7 @@
         ctx.beginPath();
         for (const r of R.runs) {
           if (lensClass(r) !== k) continue;
-          lensPoints(r).forEach(([x, v], i) => i ? ctx.lineTo(G.xy(x), G.y(v)) : ctx.moveTo(G.xy(x), G.y(v)));
+          for (const seg of lensSegments(r)) seg.forEach(([x, v], i) => i ? ctx.lineTo(G.xy(x), G.y(v)) : ctx.moveTo(G.xy(x), G.y(v)));
         }
         ctx.stroke();
       }
@@ -789,57 +1002,82 @@
     svgText(g, G.m.l + G.iw, G.y(1) - 6, 'Dividends paid it all', { 'text-anchor': 'end', class: 't-label halo' });
 
     const marks = el('g', {}, pathsSvg);
-    const d = run => lensPoints(run).map(([x, v], i) => (i ? 'L' : 'M') + G.xy(x).toFixed(1) + ' ' + G.y(v).toFixed(1)).join('');
+    const Z = R.lens;
+    if (Z.noWdFrom !== null) {
+      const xAt = G.xy(Z.noWdFrom);
+      drawNoWdMark(g, xAt, G.m.t, G.m.t + G.ih, 'No withdrawal needed from year ' + (Z.noWdFrom + 1), xAt < G.m.l + G.iw * 0.6);
+    }
     const line = (run, color, w) => {
-      const dd = d(run); if (!dd) return;
+      const dd = segD(G, lensSegments(run)); if (!dd) return;
       el('path', { d: dd, fill: 'none', stroke: C.surface, 'stroke-width': w + 3, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', opacity: 0.9 }, marks);
       el('path', { d: dd, fill: 'none', stroke: color, 'stroke-width': w, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, marks);
     };
     const run = selRun();
-    if (run && run.years > 0) {
+    const segsSel = run ? lensSegments(run) : [];
+    if (run && segsSel.length) {
       line(run, C.ink, 2.25);
-      const pts = lensPoints(run), [lx, lv] = pts[pts.length - 1];
+      const last = segsSel[segsSel.length - 1], [lx, lv] = last[last.length - 1];
       const ex = G.xy(lx), ey = G.y(lv);
-      dot(marks, ex, ey, C.ink, 4);
       const right = ex < G.m.l + G.iw - 60;
-      svgText(marks, ex + (right ? 9 : -9), ey - 9, String(run.year), { 'text-anchor': right ? 'start' : 'end', class: 't-ink halo' });
+      if (run.firstNoWd >= 0 && run.noWdAfter) {
+        // the line ends where withdrawals stop: a hollow marker, not a data point
+        el('circle', { cx: ex, cy: ey, r: 5, fill: C.surface, stroke: C.ink, 'stroke-width': 1.5 }, marks);
+        if (Z.noWdFrom === null) svgText(marks, ex + (right ? 9 : -9), ey - 9, run.year + ': no withdrawal needed from year ' + (run.firstNoWd + 1), { 'text-anchor': right ? 'start' : 'end', class: 't-ink halo' });
+        else svgText(marks, ex + (right ? 9 : -9), ey - 9, String(run.year), { 'text-anchor': right ? 'start' : 'end', class: 't-ink halo' });
+      } else {
+        dot(marks, ex, ey, C.ink, 4);
+        svgText(marks, ex + (right ? 9 : -9), ey - 9, String(run.year), { 'text-anchor': right ? 'start' : 'end', class: 't-ink halo' });
+      }
     }
     const tip = $('paths-tip');
-    if (hover && hover.run && hover.k !== undefined && hover.k < hover.run.years) {
-      const hr = hover.run, k = hover.k, xx = G.xy(k + 0.5), yy = G.y(hr.div[k]);
+    if (hover && hover.none) {
+      const k = hover.k, xx = G.xy(k + 0.5);
+      el('line', { x1: xx, x2: xx, y1: G.m.t, y2: G.m.t + G.ih, stroke: C.axis, 'shape-rendering': 'crispEdges' }, g);
+      const alive = R.runs.filter(r => r.years > k), none = alive.filter(r => r.noWd[k]).length;
+      tip.textContent = '';
+      const head = document.createElement('div'); head.className = 'tt-head'; head.textContent = 'Year ' + (k + 1) + ' of retirement';
+      const r1 = document.createElement('div'); r1.className = 'tt-val'; r1.textContent = 'No withdrawal needed';
+      const r2 = document.createElement('div'); r2.className = 'tt-note';
+      r2.textContent = 'The income covers all spending in ' + none + ' of ' + alive.length + ' start years, so nothing is withdrawn.';
+      tip.append(head, r1, r2);
+      placeTip(tip, pathsBox, xx, G.m.t + G.ih / 2);
+    } else if (hover && hover.run && hover.k !== undefined && hover.k < hover.run.years && !hover.run.noWd[hover.k]) {
+      const hr = hover.run, k = hover.k, xx = G.xy(k + 0.5), yy = G.y(capCov(hr.div[k]));
       el('line', { x1: xx, x2: xx, y1: G.m.t, y2: G.m.t + G.ih, stroke: C.axis, 'shape-rendering': 'crispEdges' }, g);
       if (hr !== run) line(hr, C[lensClass(hr)], 2);
       dot(marks, xx, yy, C[lensClass(hr)], 4);
-      const alive = R.runs.filter(r => r.years > k).map(r => r.div[k]);
-      const spend = hr.spend[k] * S.p, paid = Math.min(1, hr.div[k]) * spend;
+      const alive = R.runs.filter(r => r.years > k && !r.noWd[k]).map(r => r.div[k]);
+      const net = hr.net[k] * S.p, divs = hr.divAmt[k] * S.p;
       tip.textContent = '';
       const head = document.createElement('div'); head.className = 'tt-head';
       head.textContent = hr.year + ' start \u00b7 year ' + (k + 1) + ' (' + (hr.year + k) + ')';
       const r1 = document.createElement('div'); r1.className = 'tt-row';
       const k1 = document.createElement('span'); k1.className = 'key key-line'; k1.style.setProperty('--k', C[lensClass(hr)]);
-      const v1 = document.createElement('span'); v1.className = 'tt-val'; v1.textContent = pct(hr.div[k]);
+      const v1 = document.createElement('span'); v1.className = 'tt-val'; v1.textContent = capTxt(hr.div[k]);
       const l1 = document.createElement('span'); l1.textContent = 'paid by dividends';
       r1.append(k1, v1, l1);
       const r2 = document.createElement('div'); r2.className = 'tt-note';
-      r2.textContent = hr.div[k] >= 1 ? 'Dividends ' + usd(hr.div[k] * spend) + ' vs spending ' + usd(spend) + ': nothing sold'
-        : 'Dividends ' + usd(paid) + ' of ' + usd(spend) + '; sold ' + usd(spend - paid);
+      r2.textContent = divs >= net ? 'Dividends ' + usd(divs) + ' vs a withdrawal of ' + usd(net) + ': nothing sold'
+        : 'Dividends ' + usd(divs) + ' of a ' + usd(net) + ' withdrawal; sold ' + usd(net - divs);
       const r3 = document.createElement('div'); r3.className = 'tt-row';
       const k3 = document.createElement('span'); k3.className = 'key key-line'; k3.style.setProperty('--k', C.muted);
-      const v3 = document.createElement('span'); v3.textContent = 'Median of ' + alive.length + ': ' + pct(E.median(alive));
+      const v3 = document.createElement('span'); v3.textContent = 'Median of ' + alive.length + ' start years: ' + capTxt(E.median(alive));
       r3.append(k3, v3);
       tip.append(head, r1, r2, r3);
       placeTip(tip, pathsBox, xx, yy);
     } else tip.hidden = true;
   }
 
-  function nearestLens(G, px, py) {
+  function nearestLens(G, px, py) {   // years with no withdrawal answer with { none: true }
     const k = clamp(Math.floor((px - G.m.l) / G.iw * G.L), 0, G.L - 1);
-    let best = null, bd = Infinity;
+    let best = null, bd = Infinity, none = 0;
     for (const r of R.runs) {
       if (r.years <= k) continue;
-      const d = Math.abs(G.y(r.div[k]) - py);
+      if (r.noWd[k]) { none++; continue; }
+      const d = Math.abs(G.y(capCov(r.div[k])) - py);
       if (d < bd) { bd = d; best = r; }
     }
+    if (!best && none) return { none: true, k, m: k * 12 };
     return best ? { run: best, k, m: k * 12 } : null;
   }
 
@@ -918,8 +1156,10 @@
     for (const r of R.runs) {
       const tr = document.createElement('tr');
       if (r.year === S.y) tr.className = 'is-sel';
-      const cells = [String(r.year), r.covered + ' of ' + (r.counted ? S.n : r.years + ' so far'),
-        isFinite(r.divMedian) ? pct(r.divMedian) : '\u2013', r.sellRun + (r.sellRun === 1 ? ' year' : ' years'),
+      const needYrs = (r.counted ? S.n : r.years) - r.noWdYrs;
+      const cells = [String(r.year), (needYrs ? r.covered + ' of ' + needYrs + (r.counted ? '' : ' so far') : 'none needed') +
+        (r.noWdYrs ? ' (' + r.noWdYrs + ' with no withdrawal)' : ''),
+        isFinite(r.divMedian) ? capTxt(r.divMedian) : '\u2013', r.sellRun + (r.sellRun === 1 ? ' year' : ' years'),
         usd(r.sold * S.p) + ' (' + pct(r.sold) + ')', OUTCOME_LABEL[r.outcome]];
       cells.forEach((t, i) => {
         const td = document.createElement(i === 0 ? 'th' : 'td');
@@ -942,7 +1182,7 @@
     const done = R.runs.filter(r => r.counted);
     for (let k = 0; k < L; k++) {
       const vals = [];
-      for (const r of done) if (r.years > k && r.div[k] > 0) vals.push(r.div[k]);
+      for (const r of done) if (r.years > k && r.div[k] > 0) vals.push(capCov(r.div[k]));
       if (vals.length < 5) { out.push(null); continue; }
       vals.sort((a, b) => a - b);
       const q = p => vals[Math.round(p * (vals.length - 1))];
@@ -967,8 +1207,8 @@
     const run = selRun();
     let top = 1;
     for (const b of bands) if (b) top = Math.max(top, b.hi);
-    if (run) for (let k = 0; k < run.years; k++) top = Math.max(top, run.div[k]);
-    const ymax = Math.min(3, Math.ceil(top * 4) / 4 + 0.001);
+    if (run) for (let k = 0; k < run.years; k++) top = Math.max(top, capCov(run.div[k]));
+    const ymax = Math.min(COV_CAP, Math.ceil(top * 4) / 4) + 0.001;
     const x = k => m.l + (k + 0.5) / L * iw;
     const y = v => m.t + ih - Math.min(v, ymax) / ymax * ih;
     divSvg.setAttribute('width', w); divSvg.setAttribute('height', h);
@@ -976,9 +1216,9 @@
     divSvg.textContent = '';
     const title = el('title', {}, divSvg);
     const mids = bands.filter(Boolean).map(b => b.mid);
-    title.textContent = 'Share of spending paid by dividends. Median year: ' + (mids.length ? pct(E.median(mids)) : 'n/a') + '.';
+    title.textContent = 'Share of spending paid by dividends. Typical year: ' + (isFinite(R.summary.divCoverMedian) ? capTxt(R.summary.divCoverMedian) : 'n/a') + '. ' + noWdText();
     const g = el('g', {}, divSvg);
-    const step = ymax > 2 ? 1 : 0.5;
+    const step = 0.5;
     for (let v = 0; v <= ymax + 1e-9; v += step) {
       el('line', { x1: m.l, x2: m.l + iw, y1: y(v), y2: y(v), stroke: v === 0 ? C.axis : C.grid, 'shape-rendering': 'crispEdges' }, g);
       svgText(g, m.l - 8, y(v) + 4, pct(v), { 'text-anchor': 'end' });
@@ -998,16 +1238,41 @@
       pts.forEach((b, i) => { md += (i ? 'L' : 'M') + x(b.k).toFixed(1) + ' ' + y(b.mid).toFixed(1); });
       el('path', { d: md, fill: 'none', stroke: C.gold, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, g);
     }
+    const Z = R.lens;
+    if (Z.noWdFrom !== null) {
+      const xAt = m.l + Z.noWdFrom / L * iw;
+      drawNoWdMark(g, xAt, m.t, m.t + ih, 'No withdrawal needed from year ' + (Z.noWdFrom + 1), xAt < m.l + iw * 0.6);
+    }
     $('div-legend-sel').hidden = !run;
     if (run && run.years > 0) {
       $('div-legend-year').textContent = String(run.year);
-      let d = '';
-      for (let k = 0; k < run.years; k++) d += (k ? 'L' : 'M') + x(k).toFixed(1) + ' ' + y(run.div[k]).toFixed(1);
-      el('path', { d, fill: 'none', stroke: C.surface, 'stroke-width': 5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, g);
-      el('path', { d, fill: 'none', stroke: C.ink, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, g);
+      let d = '', pen = false, lastK = -1;
+      for (let k = 0; k < run.years; k++) {
+        if (run.noWd[k]) { pen = false; continue; }
+        d += (pen ? 'L' : 'M') + x(k).toFixed(1) + ' ' + y(capCov(run.div[k])).toFixed(1);
+        pen = true; lastK = k;
+      }
+      if (d) {
+        el('path', { d, fill: 'none', stroke: C.surface, 'stroke-width': 5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, g);
+        el('path', { d, fill: 'none', stroke: C.ink, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, g);
+        if (run.firstNoWd >= 0 && run.noWdAfter && lastK >= 0) {
+          el('circle', { cx: x(lastK), cy: y(capCov(run.div[lastK])), r: 4.5, fill: C.surface, stroke: C.ink, 'stroke-width': 1.5 }, g);
+        }
+      }
     }
     const tip = $('div-tip');
-    if (divHover !== null && bands[divHover]) {
+    if (divHover !== null && !bands[divHover] && R.runs.some(r => r.counted && r.years > divHover && r.noWd[divHover])) {
+      const k = divHover, xx = x(k);
+      el('line', { x1: xx, x2: xx, y1: m.t, y2: m.t + ih, stroke: C.axis, 'shape-rendering': 'crispEdges' }, g);
+      const alive = R.runs.filter(r => r.counted && r.years > k), none = alive.filter(r => r.noWd[k]).length;
+      tip.textContent = '';
+      const head = document.createElement('div'); head.className = 'tt-head'; head.textContent = 'Year ' + (k + 1) + ' of retirement';
+      const r1 = document.createElement('div'); r1.className = 'tt-val'; r1.textContent = 'No withdrawal needed';
+      const r2 = document.createElement('div'); r2.className = 'tt-note';
+      r2.textContent = 'The income covers all spending in ' + none + ' of ' + alive.length + ' start years.';
+      tip.append(head, r1, r2);
+      placeTip(tip, divBox, xx, m.t + ih / 2);
+    } else if (divHover !== null && bands[divHover]) {
       const b = bands[divHover];
       el('line', { x1: x(b.k), x2: x(b.k), y1: m.t, y2: m.t + ih, stroke: C.axis, 'shape-rendering': 'crispEdges' }, g);
       dot(g, x(b.k), y(b.mid), C.gold, 3.5);
@@ -1015,24 +1280,24 @@
       const head = document.createElement('div'); head.className = 'tt-head'; head.textContent = 'Year ' + (b.k + 1) + ' of retirement';
       const r1 = document.createElement('div'); r1.className = 'tt-row';
       const k1 = document.createElement('span'); k1.className = 'key key-line'; k1.style.setProperty('--k', C.gold);
-      const v1 = document.createElement('span'); v1.className = 'tt-val'; v1.textContent = pct(b.mid);
+      const v1 = document.createElement('span'); v1.className = 'tt-val'; v1.textContent = capTxt(b.mid);
       const l1 = document.createElement('span'); l1.textContent = 'median';
       r1.append(k1, v1, l1);
-      const r2 = document.createElement('div'); r2.className = 'tt-note'; r2.textContent = 'Middle 80%: ' + pct(b.lo) + '\u2013' + pct(b.hi) + ' (' + b.n + ' start years)';
+      const r2 = document.createElement('div'); r2.className = 'tt-note'; r2.textContent = 'Middle 80%: ' + capTxt(b.lo) + '\u2013' + capTxt(b.hi) + ' (' + b.n + ' start years)';
       tip.append(head, r1, r2);
-      if (run && run.years > b.k) {
+      if (run && run.years > b.k && !run.noWd[b.k]) {
         const r3 = document.createElement('div'); r3.className = 'tt-row';
         const k3 = document.createElement('span'); k3.className = 'key key-line'; k3.style.setProperty('--k', C.ink);
-        const v3 = document.createElement('span'); v3.className = 'tt-val'; v3.textContent = pct(run.div[b.k]);
+        const v3 = document.createElement('span'); v3.className = 'tt-val'; v3.textContent = capTxt(run.div[b.k]);
         const l3 = document.createElement('span'); l3.textContent = String(run.year);
         r3.append(k3, v3, l3);
         tip.append(r3);
       }
       placeTip(tip, divBox, x(b.k), y(b.mid));
     } else tip.hidden = true;
-    const mid = E.median(mids);
-    $('div-sub').textContent = 'Dividends from the stock part, as a share of each year\u2019s spending. ' +
-      (isFinite(mid) ? 'In the median year they paid ' + pct(mid) + '.' : '');
+    const mid = R.summary.divCoverMedian;
+    $('div-sub').textContent = 'Dividends from the stock part, as a share of each year\u2019s withdrawal from the portfolio. ' +
+      (isFinite(mid) ? 'In a typical year' + (Z.yearsNoWd ? ' with a withdrawal' : '') + ' they paid ' + capTxt(mid) + '. ' : '') + noWdText();
     renderDiv.geom = { m, iw, L };
   }
 
@@ -1138,8 +1403,15 @@
       const v1 = document.createElement('span'); v1.className = 'tt-val';
       const r2 = document.createElement('div'); r2.className = 'tt-note';
       if (lens) {
-        v1.textContent = Math.round(cv * L) + ' of ' + L + ' years';
-        r2.textContent = 'in which dividends paid all of the spending' + (v < 0 ? '. The money ran out in year ' + Math.ceil((1 + v) * L) + '.' : '');
+        const cn = H.covN[cell.row * n + cell.col], nn = H.needN[cell.row * n + cell.col];
+        if (!nn) {
+          v1.textContent = 'No withdrawal needed';
+          r2.textContent = 'The income covers all spending in every year.';
+        } else {
+          v1.textContent = cn + ' of ' + nn + ' years';
+          r2.textContent = (nn < L ? 'that needed a withdrawal (' + (L - nn) + ' needed none), ' : '') + 'in which dividends paid all of it' +
+            (v < 0 ? '. The money ran out in year ' + Math.ceil((1 + v) * L) + '.' : '');
+        }
       } else {
         v1.textContent = v < 0 ? 'Ran out in year ' + Math.ceil((1 + v) * L) : usd(v * S.p) + ' left';
         r2.textContent = v < 0 ? trimZ((-v * L).toFixed(1)) + ' years short of ' + L
@@ -1150,10 +1422,12 @@
       placeTip(tip, heatBox, xx + G.cw / 2, yy);
     } else tip.hidden = true;
     renderHeat.geom = G;
-    if (renderHeat.legendFor !== S.lens) { renderHeatLegend(); renderHeat.legendFor = S.lens; }
+    const legendKey = S.lens + (isLens() && Array.prototype.some.call(H.cover, c => c !== c) ? '+nowd' : '');
+    if (renderHeat.legendFor !== legendKey) { renderHeatLegend(); renderHeat.legendFor = legendKey; }
     $('heat-rate-label').textContent = 'Your rate (' + rateTxt(S.r) + ')';
     $('heat-title').textContent = lens ? 'Years paid by dividends, by start year and rate' : 'Every start year at every spending rate';
-    $('heat-sub').textContent = (lens ? 'Color: the share of each retirement\u2019s years in which stock dividends paid all of the spending. ' : '') +
+    $('heat-sub').textContent = (lens ? 'Color: the share of each retirement\u2019s years that needed a withdrawal in which stock dividends paid all of it' +
+      (R.lens.yearsNoWd ? ' (years when the income covers all spending need no withdrawal and are left out)' : '') + '. ' : '') +
       'Each column is a start year (' + first + '\u2013' + last + '), each row a first-year spending rate. Same mix, length, fee and rule as above: ' +
       S.s + '/' + (100 - S.s) + ', ' + S.n + ' years, ' + S.f.toFixed(2) + '% fee, ' + ({ constant: 'same real amount', percent: '% of portfolio', guardrails: 'guardrails' })[S.rule] + '.';
   }
@@ -1199,7 +1473,7 @@
       schedule('heat');
       const v = H.vals[c.row * G.cols + c.col], cv = H.cover[c.row * G.cols + c.col];
       $('announce').textContent = H.years[c.col] + ', ' + rateTxt(RATES[c.row] * 100) + ': ' + (isLens()
-        ? 'dividends paid all of the spending in ' + Math.round(cv * S.n) + ' of ' + S.n + ' years'
+        ? (H.needN[c.row * G.cols + c.col] ? 'dividends paid all of the withdrawal in ' + H.covN[c.row * G.cols + c.col] + ' of ' + H.needN[c.row * G.cols + c.col] + ' years that needed one' : 'no withdrawal needed')
         : v < 0 ? 'ran out in year ' + Math.ceil((1 + v) * S.n) : usd(v * S.p) + ' left after ' + S.n + ' years');
     });
     heatBox.addEventListener('blur', () => { heatCursor = null; schedule('heat'); });
@@ -1208,7 +1482,8 @@
   function renderHeatLegend() {
     const ul = $('heat-legend');
     ul.textContent = '';
-    (isLens() ? LENS_BINS : HEAT_BINS).forEach((b, i) => {
+    const anyNoWd = H && Array.prototype.some.call(H.cover, c => c !== c);
+    (isLens() ? LENS_BINS.filter(b => b.v !== '--er-nowd' || anyNoWd) : HEAT_BINS).forEach((b, i) => {
       if (b.group) { const g = document.createElement('li'); g.className = 'group'; g.textContent = b.group; ul.appendChild(g); }
       const li = document.createElement('li');
       const k = document.createElement('span'); k.className = 'key key-cell'; k.style.setProperty('--k', 'var(' + b.v + ')');
@@ -1253,7 +1528,7 @@
         r.counted ? rateTxt(r.maxRate * 100) : '\u2013',
       ];
       const dv = E.median(Array.from(r.div.subarray(0, r.years)).filter(v => v > 0));
-      cells.push(isFinite(dv) ? pct(dv) : '\u2013');
+      cells.push(isFinite(dv) ? capTxt(dv) : '\u2013');
       cells.forEach((t, i) => {
         const td = document.createElement(i === 0 ? 'th' : 'td');
         if (i === 0) td.scope = 'row';
@@ -1284,7 +1559,7 @@
       cols.forEach(ri => {
         const v = H.vals[ri * n + ci];
         const td = document.createElement('td');
-        td.textContent = isLens() ? Math.round(H.cover[ri * n + ci] * S.n) + '/' + S.n
+        td.textContent = isLens() ? (H.needN[ri * n + ci] ? H.covN[ri * n + ci] + '/' + H.needN[ri * n + ci] : 'none needed')
           : v < 0 ? 'out, yr ' + Math.ceil((1 + v) * S.n) : trimZ(v.toFixed(2)) + '\u00d7';
         tr.appendChild(td);
       });
@@ -1322,6 +1597,7 @@
   let announceTimer = 0;
   function renderAll() {
     if (!R) return;
+    renderChangeNotes();
     renderAnswer();
     renderKpis();
     renderStory();
@@ -1379,10 +1655,11 @@
       hashArmed = true;
       writeHash();
       schedule('all');
-      $('announce').textContent = isLens() ? 'Dividend lens. ' + $('answer-main').textContent : 'Total return view.';
+      $('announce').textContent = isLens() ? 'Dividend lens. ' + $('answer-main').textContent : 'Portfolio value view.';
     }));
     $('reset').addEventListener('click', () => {
-      Object.assign(S, DEFAULTS, { lens: S.lens }); anchor = 'rate';
+      Object.assign(S, DEFAULTS, { lens: S.lens, chg: [] }); anchor = 'rate';
+      renderChangeRows();
       changed();
     });
     $('copy-link').addEventListener('click', () => {
@@ -1409,7 +1686,7 @@
     window.addEventListener('hashchange', () => {
       const before = JSON.stringify(S);
       readHash();
-      if (JSON.stringify(S) !== before) { syncInputs(); schedule('compute'); }
+      if (JSON.stringify(S) !== before) { renderChangeRows(); syncInputs(); schedule('compute'); }
     });
   }
 
@@ -1458,8 +1735,10 @@
     readHash();
     buildPickers();
     renderHeatLegend();
+    renderChangeRows();
     syncInputs();
     bindInputs();
+    bindChanges();
     bindPaths();
     bindDiv();
     bindHeat();
@@ -1472,7 +1751,7 @@
     root.classList.add('is-ready');
   }
 
-  fetch('data/history.json?v=20261219f')
+  fetch('data/history.json?v=20261219g')
     .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(init)
     .catch(err => {

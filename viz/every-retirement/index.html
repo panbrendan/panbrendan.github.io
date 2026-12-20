@@ -4,47 +4,47 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Every retirement since 1871 | Brendan Pan</title>
-  <meta name="description" content="How long would your retirement savings have lasted? An interactive look at every start year in U.S. market history, 1871 to 2026, adjusted for inflation.">
-  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0c1517" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="How long would your retirement savings have lasted? An interactive look at every start year in U.S. market history, 1871 to 2025, adjusted for inflation.">
+  <meta name="theme-color" content="#050506">
+  <meta name="color-scheme" content="dark">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Every retirement since 1871">
   <meta property="og:description" content="Pick a portfolio and a spending plan, then see how it would have done for everyone who retired in the U.S. from 1871 to today.">
   <meta property="og:url" content="https://panbrendan.github.io/viz/every-retirement/">
-  <meta property="og:image" content="https://panbrendan.github.io/viz/every-retirement/card.jpg?v=20261219f">
+  <meta property="og:image" content="https://panbrendan.github.io/viz/every-retirement/card.jpg?v=20261220g">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Lines for every U.S. retirement since 1871, colored by whether the money ran out">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Every retirement since 1871">
   <meta name="twitter:description" content="How long would your savings have lasted? Every start year in U.S. market history, adjusted for inflation.">
-  <meta name="twitter:image" content="https://panbrendan.github.io/viz/every-retirement/card.jpg?v=20261219f">
+  <meta name="twitter:image" content="https://panbrendan.github.io/viz/every-retirement/card.jpg?v=20261220g">
   <link rel="canonical" href="https://panbrendan.github.io/viz/every-retirement/">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230b6e86'/%3E%3Ctext x='16' y='23' font-family='Helvetica,Arial,sans-serif' font-weight='700' font-size='20' fill='%23fff' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff5fb7'/%3E%3Cstop offset='.5' stop-color='%23ffd36e'/%3E%3Cstop offset='1' stop-color='%237ef0ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='%23050506'/%3E%3Ccircle cx='16' cy='16' r='8' fill='url(%23g)'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../css/style.css?v=20261219f">
-  <link rel="stylesheet" href="style.css?v=20261219f">
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../css/style.css?v=20261220g">
+  <link rel="stylesheet" href="../../css/glass-base.css?v=20261220g">
+  <link rel="stylesheet" href="../../css/glass-viz.css?v=20261220g">
+  <link rel="stylesheet" href="style.css?v=20261220g">
 </head>
-<body>
+<body id="top">
 
-  <nav id="nav" aria-label="Main">
-    <div class="wrap nav-inner">
-      <a href="../../index.html" class="nav-logo">Brendan Pan</a>
-      <div class="nav-right">
-        <button class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-links">Menu</button>
-        <ul class="nav-links" id="nav-links">
-          <li><a href="../../about.html">About</a></li>
-          <li><a href="../../projects.html">Projects</a></li>
-          <li><a href="../../data.html" class="active">Data</a></li>
-          <li><a href="../../photography.html">Photography</a></li>
-          <li><a href="../../cats.html">Cats</a></li>
-          <li><a href="../../contact.html">Contact</a></li>
-        </ul>
-      </div>
+  <a class="skip" href="#er">Skip to content</a>
+  <header class="top">
+    <div class="shell">
+      <a class="brand" href="../../index.html">Brendan Pan</a>
+      <nav class="links" data-nav aria-label="Main"><a href="../../about.html">About</a><a href="../../projects.html">Projects</a><a href="../../data.html" aria-current="page">Data</a><a href="../../photography.html">Photography</a><a href="../../cats.html">Cats</a><a href="../../contact.html">Contact</a></nav>
+      <a class="pill hello" href="../../contact.html">Say hello</a>
+      <button class="pill ghost menu-btn" type="button" aria-expanded="false" aria-controls="sheet">Menu</button>
     </div>
-  </nav>
+  </header>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Menu">
+    <div class="sheet-top"><a class="brand" href="../../index.html">Brendan Pan</a><button class="pill ghost menu-btn" type="button" aria-expanded="false" aria-controls="sheet">Close</button></div>
+    <nav data-nav aria-label="Main"><a href="../../index.html">Home</a><a href="../../about.html">About</a><a href="../../projects.html">Projects</a><a href="../../data.html" aria-current="page">Data</a><a href="../../photography.html">Photography</a><a href="../../cats.html">Cats</a><a href="../../contact.html">Contact</a></nav>
+    <p class="sheet-mail">panbrendan@gmail.com</p>
+  </div>
 
   <main class="er" id="er">
     <header class="wrap page-head er-head">
@@ -59,11 +59,11 @@
         <fieldset class="lens-toggle">
           <legend class="sr-only">View</legend>
           <div class="seg seg-lens">
-            <label><input type="radio" name="lens" value="total" checked><span>Total return</span></label>
+            <label><input type="radio" name="lens" value="total" checked><span>Portfolio value</span></label>
             <label><input type="radio" name="lens" value="div"><span>Dividend lens</span></label>
           </div>
         </fieldset>
-        <p class="er-answer-main" id="answer-main">Loading 150 years of market data&hellip;</p>
+        <p class="er-answer-main" id="answer-main">Loading 155 years of market data&hellip;</p>
         <p class="er-answer-sub" id="answer-sub"></p>
       </div>
       <p class="sr-only" id="announce" aria-live="polite"></p>
@@ -91,7 +91,7 @@
             <div class="money-input"><span aria-hidden="true">$</span><input id="in-spend" type="text" inputmode="numeric" value="40,000" aria-label="First-year spending in dollars"><span class="unit" aria-hidden="true">/yr</span></div>
             <div class="money-input pct"><input id="in-rate-num" type="text" inputmode="decimal" value="4.00" aria-label="First-year spending as a percent of the portfolio"><span class="unit" aria-hidden="true">%</span></div>
           </div>
-          <p class="field-hint" id="hint-rate">The dollar amount and the rate stay linked.</p>
+          <p class="field-hint" id="hint-rate">The rate is a share of the starting portfolio. Change either box and the other follows.</p>
         </div>
 
         <div class="field">
@@ -108,7 +108,7 @@
             <output class="field-value" id="out-stocks" for="in-stocks">60 / 40</output>
           </div>
           <input class="range" id="in-stocks" type="range" min="0" max="100" step="5" value="60" aria-describedby="hint-stocks">
-          <p class="field-hint" id="hint-stocks">S&amp;P Composite stocks and 10-year Treasuries, rebalanced monthly.</p>
+          <p class="field-hint" id="hint-stocks">Large U.S. stocks (the S&amp;P Composite, now the S&amp;P 500) and 10-year U.S. Treasury bonds, rebalanced monthly.</p>
         </div>
 
         <div class="field">
@@ -127,6 +127,14 @@
             <label><input type="radio" name="rule" value="guardrails"><span>Guardrails</span></label>
           </div>
           <p class="field-hint rule-hint" id="rule-hint"></p>
+        </fieldset>
+
+        <fieldset class="field changes-field">
+          <legend class="field-label">Later changes</legend>
+          <p class="field-hint" id="changes-empty">None yet. Example: Social Security, income $30,000 a year from year 8.</p>
+          <ol class="changes" id="changes-list" aria-label="Later changes"></ol>
+          <p class="field-hint" id="changes-note" hidden></p>
+          <button type="button" class="add-change" id="add-change">Add a change</button>
         </fieldset>
 
         <div class="controls-foot">
@@ -275,7 +283,7 @@
             <li><strong>Rebalanced monthly</strong> back to your stock/bond mix.</li>
             <li><strong>Ran out</strong> means the portfolio could not pay a month&rsquo;s spending. <strong>Success rate</strong> counts only retirements long enough to finish; newer ones are gray.</li>
             <li><strong>Safe withdrawal rate</strong> is the highest first-year rate, with constant real spending, that every finished start year survived. It is solved exactly, not by trial.</li>
-            <li><strong>Paid by dividends</strong> is the stock part&rsquo;s dividends in each year (holdings &times; dividend yield) over that year&rsquo;s spending. The median is taken over each retiree&rsquo;s typical year.</li>
+            <li><strong>Paid by dividends</strong> is the stock part&rsquo;s dividends in each year (holdings &times; dividend yield) over that year&rsquo;s spending. The headline number takes each start year&rsquo;s median year, then the median start year.</li>
           </ul>
         </div>
         <div class="about-block">
@@ -284,6 +292,16 @@
             <li><strong>Same real amount.</strong> Spend the first-year amount every year, raised with inflation. This is the &ldquo;4% rule&rdquo; of Bengen (1994) and the Trinity study (1998).</li>
             <li><strong>% of portfolio.</strong> Each January, spend that share of what the portfolio is worth. It can never run out, but spending rises and falls with markets.</li>
             <li><strong>Guardrails.</strong> Start like the first rule. Each January, if this year&rsquo;s spending would be more than 120% of your starting rate (as a share of the portfolio), cut it by 10%. If it would be less than 80%, raise it by 10%. This is a simplified form of the Guyton&ndash;Klinger rules (2006).</li>
+          </ul>
+        </div>
+        <div class="about-block">
+          <h3>Later changes</h3>
+          <ul>
+            <li><strong>Amounts are in today&rsquo;s dollars</strong> and rise with inflation, like the spending. &ldquo;Every year from then&rdquo; starts in that year of the retirement and runs to the end. &ldquo;Once&rdquo; is a lump sum at the start of that year.</li>
+            <li><strong>Income</strong> (a pension, Social Security, rent) pays part of the spending, so less is sold. If income is more than the spending, the surplus goes into the portfolio.</li>
+            <li><strong>Spending changes</strong> raise or lower that year&rsquo;s planned spending: a plus for new costs, a minus when, say, a mortgage is paid off.</li>
+            <li><strong>Same real amount</strong> takes the planned spending, plus spending changes, minus income. <strong>% of portfolio</strong> always takes its share of the portfolio, so spending changes do not apply to it; income adds to what you can spend. <strong>Guardrails</strong> test the net withdrawal (spending plus changes minus income, over the portfolio) against the bands, and cut or raise the planned spending.</li>
+            <li>The <strong>spending rate</strong> on the heatmap and in the plan is the first-year rate before changes. The <strong>safe withdrawal rate</strong> is the highest such rate that survives every start year, with the changes held at their dollar amounts. It is solved exactly. In the dividend lens, dividends cover the net withdrawal.</li>
           </ul>
         </div>
         <div class="about-block">
@@ -322,19 +340,17 @@
     </section>
   </main>
 
-  <footer>
-    <div class="wrap footer-inner">
-      <p>&copy; 2026 Brendan Pan</p>
-      <ul class="footer-links">
-        <li><a href="mailto:panbrendan@gmail.com">Email</a></li>
-        <li><a href="https://github.com/panbrendan" target="_blank" rel="noopener noreferrer">GitHub</a></li>
-        <li><a href="https://www.linkedin.com/in/brpan/" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
-      </ul>
+  <footer class="foot" style="padding-top: clamp(64px, 8vw, 120px)">
+    <div class="shell">
+      <div class="foot-row">
+        <span>© 2026 Brendan Pan</span>
+        <nav aria-label="Elsewhere"><a href="../../data.html">All data pages</a><a href="mailto:panbrendan@gmail.com">Email</a><a href="https://github.com/panbrendan" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://www.linkedin.com/in/brpan/" target="_blank" rel="noopener noreferrer">LinkedIn</a><a href="#top">Back to top</a></nav>
+      </div>
     </div>
   </footer>
 
-  <script src="../../js/main.js?v=20261219f"></script>
-  <script src="engine.js?v=20261219f"></script>
-  <script src="app.js?v=20261219f"></script>
+  <script src="../../js/glass.js?v=20261220g"></script>
+  <script src="engine.js?v=20261220g"></script>
+  <script src="app.js?v=20261220g"></script>
 </body>
 </html>

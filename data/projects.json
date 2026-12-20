@@ -1,6 +1,7 @@
 [
   {
     "name": "Loomwork",
+    "color": "#2f3b6e",
     "featured": true,
     "kind": "Puzzle game · iOS · Android",
     "year": "2026",
@@ -28,6 +29,7 @@
   },
   {
     "name": "Out of Sorts",
+    "color": "#c4432f",
     "featured": true,
     "kind": "Word game · iOS",
     "year": "2026",
@@ -54,6 +56,8 @@
   },
   {
     "name": "Yuzu Springs",
+    "color": "#9c6b45",
+    "cardColor": "#8a5e3c",
     "featured": true,
     "kind": "Idle game · iOS",
     "year": "2026",
@@ -80,6 +84,8 @@
   },
   {
     "name": "Brightwork",
+    "color": "#cf8957",
+    "cardColor": "#9a5d31",
     "featured": true,
     "kind": "Productivity · iOS",
     "year": "2026",
@@ -106,6 +112,7 @@
   },
   {
     "name": "Longthink",
+    "color": "#203b59",
     "featured": true,
     "kind": "Game night timer · iOS",
     "year": "2026",
@@ -132,6 +139,8 @@
   },
   {
     "name": "Kinma",
+    "color": "#f1c15b",
+    "cardColor": "#17786b",
     "featured": true,
     "kind": "Virtual pet · iOS & Android",
     "year": "2026",
@@ -158,7 +167,9 @@
   },
   {
     "name": "Capsule Cove",
+    "color": "#5a476a",
     "featured": true,
+    "homeScreen": false,
     "kind": "Browser game",
     "year": "2026",
     "tagline": "A cozy pixel-art figure-collecting game.",
@@ -183,6 +194,7 @@
   },
   {
     "name": "CatDex",
+    "color": "#6e2825",
     "featured": true,
     "kind": "Cat breed finder · iOS",
     "year": "2026",

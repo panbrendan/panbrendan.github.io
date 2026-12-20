@@ -1,7 +1,7 @@
 /* Nice Weather Finder. Builds on ../../css/style.css (tokens, type, nav, footer, .btn).
    Chart colors are computed in build/palette.mjs and checked with the dataviz validator
    against the page grounds (#ffffff / #0c1517) and the map land; see build/CHECKS.md.
-   Dark mode follows prefers-color-scheme only. */
+   The page is always dark (Glass, 2026-12-20). */
 
 .nw {
   --nw-land: #e9ece9;
@@ -28,10 +28,10 @@
   --nw-h: 44px; /* smallest touch target */
 }
 
-@media (prefers-color-scheme: dark) {
+@media all { /* always dark (Glass, 2026-12-20) */
   .nw {
-    --nw-land: #1b2c2f;
-    --nw-border: #0c1517;
+    --nw-land: #17171c;
+    --nw-border: #050506;
     --nw-s0: #3b4c4f;
     --nw-s1: #297b6f;
     --nw-s2: #379c8d;
@@ -40,16 +40,16 @@
     --nw-on-s0: #ffffff;
     --nw-on-s1: #ffffff;
     --nw-on-s2: #ffffff;
-    --nw-on-s3: #0c1517;
-    --nw-on-s4: #0c1517;
+    --nw-on-s3: #050506;
+    --nw-on-s4: #050506;
     --nw-temp: #da7b55;
     --nw-rain: #2d78bd;
-    --nw-grid: #18282b;
-    --nw-axis: #33494d;
-    --nw-tip-bg: #eef3f2;
-    --nw-tip-ink: #0c1517;
-    --nw-tip-muted: #3f5154;
-    --nw-chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2391a0a1' stroke-width='1.6'/%3E%3C/svg%3E");
+    --nw-grid: #18181d;
+    --nw-axis: #34343c;
+    --nw-tip-bg: #f4f4f2;
+    --nw-tip-ink: #050506;
+    --nw-tip-muted: #4a4a52;
+    --nw-chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238b8b92' stroke-width='1.6'/%3E%3C/svg%3E");
   }
 }
 

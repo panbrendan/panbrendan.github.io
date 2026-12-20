@@ -13,7 +13,7 @@
  *  - delay causes, 5 slots, adjacent pairs (stacked columns):
  *      light: ALL PASS (CVD worst 10.8, normal-vision worst 24.8, contrast >= 3:1)
  *      dark:  ALL PASS (CVD worst 9.8, normal-vision worst 22.6, contrast >= 3:1)
- * Dark mode follows prefers-color-scheme only; nothing sets data-theme.
+ * The page is always dark (Glass, 2026-12-20); nothing sets data-theme.
  */
 
 .wf {
@@ -32,20 +32,20 @@
   --wf-control: #8a8d8a;   /* input and select borders, 3.4:1 on white */
 }
 
-@media (prefers-color-scheme: dark) {
+@media all { /* always dark (Glass, 2026-12-20) */
   .wf {
     --r0: #4a3326; --r1: #6c412c; --r2: #905035; --r3: #b7603e; --r4: #d8774a; --r5: #ed9d68; --r6: #fac897;
-    --rt0: #ffffff; --rt1: #ffffff; --rt2: #ffffff; --rt3: #ffffff; --rt4: #ffffff; --rt5: #0c1517; --rt6: #0c1517;
+    --rt0: #ffffff; --rt1: #ffffff; --rt2: #ffffff; --rt3: #ffffff; --rt4: #ffffff; --rt5: #050506; --rt6: #050506;
     --c-late: #289ebf; --c-carrier: #c98e35; --c-nas: #7886d2; --c-weather: #60a659; --c-security: #c16b9d;
-    --wf-land: #172629;
-    --wf-border: #0c1517;
-    --wf-arc: #3f5559;
-    --wf-grid: #1a2b2e;
-    --wf-axis: #2e4448;
-    --wf-empty: #39504f;
-    --wf-dot: #c3cdcc;
-    --wf-dot-dim: #4f6467;
-    --wf-control: #5f7477;  /* 3.3:1 on #122023 */
+    --wf-land: #17171c;
+    --wf-border: #050506;
+    --wf-arc: #4a4a53;
+    --wf-grid: #18181d;
+    --wf-axis: #34343c;
+    --wf-empty: #3e3e46;
+    --wf-dot: #d4d4d8;
+    --wf-dot-dim: #4e4e57;
+    --wf-control: #6c6c76;  /* 3.4:1 on #0c0c10 */
   }
 }
 

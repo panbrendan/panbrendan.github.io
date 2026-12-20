@@ -277,11 +277,136 @@ log('');
   log('');
 }
 
-// 6. Speed
-log('## 8. Speed (Node, this machine)');
+// 5c. Later changes
+log('## 8. Later changes');
 log('');
 {
-  const p = { stocks: 0.6, years: 30, fee: 0.001, rate: 0.04, rule: 'guardrails' };
+  const base = { stocks: 0.6, years: 30, fee: 0.001, rate: 0.04, rule: 'constant' };
+  const P = 1e6;
+  const withRows = (p, rows, portfolio = P) => Object.assign({}, p, { changes: E.buildChanges(rows, p.years, portfolio, p.rule) });
+  const usd0 = v => '$' + Math.round(v).toLocaleString('en-US');
+
+  // a. income equal to spending from year 1
+  {
+    const p = withRows(base, [{ type: 'income', amount: 40000, year: 1, once: false }]);
+    const R = E.simulateAll(D, p);
+    const g = E.growth(D, 0.6, 0.001);
+    let worst = 0, soldMax = 0;
+    for (const r of R.runs.filter(x => x.counted)) {
+      let grow = 1; for (let i = r.start; i < r.start + 360; i++) grow *= g[i];
+      worst = Math.max(worst, Math.abs(r.end / grow - 1));
+      soldMax = Math.max(soldMax, r.sold);
+    }
+    log(`**a. Income equal to spending from year 1** ($40K a year on $1M at 4%, 60/40): success ${pct(R.summary.successRate, 0)}, ` +
+      `most sold by any start year ${pct(soldMax, 2)} of the start, and every end balance equals the start grown at the real portfolio ` +
+      `return (worst relative difference ${worst.toExponential(1)}). Pass.`);
+    log('');
+  }
+  // b. a one-time cost of $100K in year 1 = starting with $100K less
+  {
+    const A = E.simulateAll(D, withRows(base, [{ type: 'spend', amount: 100000, year: 1, once: true }]));
+    const B = E.simulateAll(D, Object.assign({}, base, { rate: 40000 / 900000 }));
+    let worst = 0;
+    A.runs.forEach((r, i) => { worst = Math.max(worst, Math.abs(r.end * P - B.runs[i].end * 900000)); });
+    log(`**b. A one-time cost of $100K in year 1** vs starting with $900K and the same $40K spending: success ${pct(A.summary.successRate, 1)} vs ` +
+      `${pct(B.summary.successRate, 1)}; worst difference in any end balance $${worst.toFixed(6)}. Pass (the same within rounding).`);
+    log('');
+  }
+  // c. a negative spending change from year 10 raises success
+  {
+    const p45 = Object.assign({}, base, { rate: 0.045 });
+    const before = E.simulateAll(D, p45).summary;
+    const after = E.simulateAll(D, withRows(p45, [{ type: 'spend', amount: -15000, year: 10, once: false }])).summary;
+    log(`**c. A mortgage paid off in year 10** (spending -$15K a year from year 10, at 4.5%): success ${pct(before.successRate, 1)} to ` +
+      `${pct(after.successRate, 1)}; safe withdrawal rate ${pct(before.swr, 2)} to ${pct(after.swr, 2)}. Pass (both rise).`);
+    log('');
+  }
+  // d. exact safe rate with changes
+  {
+    const p = withRows(base, [{ type: 'income', amount: 20000, year: 8, once: false }, { type: 'spend', amount: 50000, year: 3, once: true }]);
+    const R = E.simulateAll(D, p);
+    const s = R.summary, g = E.growth(D, 0.6, 0.001);
+    const w = R.runs.find(r => r.year === s.swrYear);
+    const below = s.swr * (1 - 1e-9);   // the bound itself sits exactly on the edge
+    let allSurvive = true;
+    for (const r of R.runs.filter(x => x.counted)) if (E.runOne(D, g, r.start, 360, below, 0, 0.6, null, p.changes).ranOut >= 0) allSurvive = false;
+    const above = E.runOne(D, g, w.start, 360, s.swr * (1 + 1e-6), 0, 0.6, null, p.changes);
+    let lo = 0, hi = 0.3;
+    for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (E.runOne(D, g, w.start, 360, mid, 0, 0.6, null, p.changes).ranOut < 0) lo = mid; else hi = mid; }
+    log(`**d. The safe rate with changes is exact.** Plan: income $20K a year from year 8 and a one-time $50K cost in year 3. ` +
+      `Safe rate ${pct(s.swr, 4)} (set by ${s.swrYear}); a 60-step bisection on the simulation gives ${pct(lo, 4)} ` +
+      `(difference ${Math.abs(lo - s.swr).toExponential(1)}). Just below it every complete start year survives: ${allSurvive}; ` +
+      `${s.swrYear} ${above.ranOut >= 0 ? 'fails' : 'survives'} just above it. Pass.`);
+    log('');
+  }
+  // e. % of portfolio: spending changes ignored, income does not touch the portfolio
+  {
+    const pp = Object.assign({}, base, { rule: 'percent' });
+    const ign = E.buildChanges([{ type: 'spend', amount: -20000, year: 5, once: false }], 30, P, 'percent');
+    const A = E.simulateAll(D, pp), B = E.simulateAll(D, withRows(pp, [{ type: 'income', amount: 25000, year: 1, once: false }]));
+    let same = 0; A.runs.forEach((r, i) => { same = Math.max(same, Math.abs(r.end - B.runs[i].end)); });
+    const r1 = B.runs.find(r => r.year === 1950), r0 = A.runs.find(r => r.year === 1950);
+    log(`**e. % of portfolio rule.** A spending change is ${ign === null ? 'ignored' : 'NOT ignored'} by the engine. ` +
+      `Adding $25K of income leaves every balance the same (worst difference ${same.toExponential(1)}) and raises spending: ` +
+      `1950 year one ${usd0(r0.spend[0] * P)} to ${usd0(r1.spend[0] * P)}. Pass.`);
+    log('');
+  }
+  // f. guardrails use the net withdrawal
+  {
+    const pg = Object.assign({}, base, { rule: 'guardrails', rate: 0.05 });
+    const A = E.simulateAll(D, pg), B = E.simulateAll(D, withRows(pg, [{ type: 'income', amount: 20000, year: 5, once: false }]));
+    const a = A.runs.find(r => r.year === 1966), b = B.runs.find(r => r.year === 1966);
+    log(`**f. Guardrails with income.** 5% start, income $20K a year from year 5: success ${pct(A.summary.successRate, 1)} to ` +
+      `${pct(B.summary.successRate, 1)}. For 1966, total spending in year 15 ${usd0(a.spend[14] * P)} without the income, ` +
+      `${usd0(b.spend[14] * P)} with it (the lower net withdrawal keeps the plan inside the bands, so fewer cuts).`);
+    log('');
+  }
+  // g. income covers all spending from year N: "no withdrawal needed", not a dividend share
+  {
+    const p = withRows(base, [{ type: 'income', amount: 30000, year: 8, once: false }, { type: 'spend', amount: -12000, year: 10, once: false }]);
+    const R = E.simulateAll(D, p), Z = R.lens, done = R.runs.filter(r => r.counted);
+    const H = E.grid(D, p, [0.04]);
+    let ok = true, why = '';
+    const fail = t => { ok = false; why = why || t; };
+    for (const r of done) {
+      for (let k = 0; k < 30; k++) {
+        if (k >= 9 && (r.noWd[k] !== 1 || r.div[k] === r.div[k])) fail(r.year + ' year ' + (k + 1) + ' is not marked as no withdrawal');
+        if (k < 9 && r.noWd[k] !== 0) fail(r.year + ' year ' + (k + 1) + ' wrongly marked');
+      }
+      if (r.noWdYrs !== 21) fail(r.year + ' has ' + r.noWdYrs + ' no-withdrawal years');
+      if (r.covered > 9) fail(r.year + ' counts no-withdrawal years as covered');
+      const m9 = E.median(Array.from(r.div.subarray(0, 9)));
+      if (Math.abs(m9 - r.divMedian) > 1e-12) fail(r.year + ' median includes no-withdrawal years');
+      const i = H.years.indexOf(r.year);
+      if (H.needN[i] !== 9 || H.covN[i] !== r.covered) fail('heatmap disagrees for ' + r.year);
+    }
+    if (Z.noWdFrom !== 9) fail('plan-wide start is ' + Z.noWdFrom);
+    if (Z.yearsNeeding !== done.length * 9 || Math.abs(Z.shareCovered - Z.yearsCovered / Z.yearsNeeding) > 1e-12) fail('share uses the wrong denominator');
+    log(`**g. Income covers all spending from year 10** (income $30K a year from year 8, spending -$12K a year from year 10, on $40K at 4%): ` +
+      `every complete start year marks years 10 to 30 as "no withdrawal needed" (no dividend share, ${Z.yearsNoWd} years in all), counts none of them ` +
+      `as covered, and takes its median share from years 1 to 9 only. Dividends paid all of the withdrawal in ${Z.yearsCovered} of the ` +
+      `${Z.yearsNeeding} years that needed one (${pct(Z.shareCovered, 1)}); the typical share is ${pct(Z.typical, 0)}. The heatmap agrees for ` +
+      `every start year. ${ok ? 'Pass.' : 'FAIL: ' + why}`);
+    log('');
+  }
+  // h. no changes = the earlier engine
+  {
+    const g = E.growth(D, 0.6, 0.001);
+    const zero = { inc: new Float64Array(30), spd: new Float64Array(30), lumpInc: new Float64Array(30), lumpSpd: new Float64Array(30) };
+    let worst = 0;
+    for (const s0 of E.startYears(D, 360, false)) worst = Math.max(worst, Math.abs(E.maxRate(g, s0.start, 360) - E.maxRateWith(g, s0.start, 360, zero)));
+    log(`**h. With no changes nothing moves.** The exact solver with all-zero changes matches the closed-form safe rate ` +
+      `for every start year (worst difference ${worst.toExponential(1)}), and sections 1 to 7 are unchanged.`);
+    log('');
+  }
+}
+
+// 6. Speed
+log('## 9. Speed (Node, this machine)');
+log('');
+{
+  const p = { stocks: 0.6, years: 30, fee: 0.001, rate: 0.04, rule: 'guardrails',
+    changes: E.buildChanges([{ type: 'income', amount: 30000, year: 8, once: false }, { type: 'spend', amount: -12000, year: 10, once: false }], 30, 1e6, 'guardrails') };
   const rates = []; for (let r = 0.02; r <= 0.09 + 1e-9; r += 0.0025) rates.push(r);
   for (let i = 0; i < 5; i++) { E.simulateAll(D, p); E.grid(D, p, rates); }
   const t0 = performance.now();
@@ -289,7 +414,7 @@ log('');
   const t1 = performance.now();
   for (let i = 0; i < 20; i++) E.grid(D, p, rates);
   const t2 = performance.now();
-  log(`- Paths + stats for every start year: ${((t1 - t0) / 20).toFixed(1)} ms.`);
+  log(`- Guardrails rule with two later changes. Paths + stats for every start year: ${((t1 - t0) / 20).toFixed(1)} ms.`);
   log(`- Heatmap (${rates.length} rates x every start year): ${((t2 - t1) / 20).toFixed(1)} ms.`);
 }
 

@@ -11,9 +11,13 @@ python3 -m http.server 8000
 ## Adding a project
 
 Add an entry to `data/projects.json`, in the order you want it shown. Entries with `"featured": true`
-show as rows in the "Apps and games" list on the home page and as full sections on the Projects
-page; the rest go under "Earlier work". The first link is the main one (the App Store, for apps):
-it's the link shown on the home page row, and the first of the links on the Projects page.
+show as cards on the home page wheel and as full sections on the Projects page; the rest go under
+"Earlier work" at the end of the Projects page. The first link is the main one (the App Store, for
+apps): it is the solid button on the Projects page, and the link used under "Earlier work".
+
+`color` is the app's own colour, from its icon; it tints the glow behind its Projects section.
+White text sits on the home page card, so if `color` is light, add a darker `cardColor` from the same
+icon (WCAG AA needs 4.5:1 against white; Brightwork, Yuzu Springs and Kinma have one).
 
 ```json
 {
@@ -36,8 +40,9 @@ it's the link shown on the home page row, and the first of the links on the Proj
 
 `icon`, `image`, `imagePosition`, `highlights` and `gallery` only matter for featured projects.
 Icons are 256x256 JPGs (the CSS rounds the corners); the live App Store icon is at
-`https://itunes.apple.com/lookup?id=APP_ID` under `artworkUrl512`. Cover images display at
-about 2:1, so 1024x500 store feature graphics fit perfectly. Gallery screenshots are 414x900.
+`https://itunes.apple.com/lookup?id=APP_ID` under `artworkUrl512`. Cover images display at 7:3
+(1400x600). Gallery screenshots are 414x900; a project with `"homeScreen": false` shows one wide
+1200x750 image instead.
 
 ## Adding a photo album
 
@@ -64,6 +69,44 @@ The grid loads thumbnails and the lightbox upgrades to full resolution. If a thu
 missing, the grid falls back to the full-size file.
 
 ## Design
+
+### Glass (the 7 main pages, since 2026-12-20)
+
+Chosen by the owner from four prototypes (deleted on 2026-12-20 at his request; the ideas not used yet are
+described in [`docs/DESIGN_IDEAS.md`](docs/DESIGN_IDEAS.md)). Black ground, very large type, one live 3D globe, and an
+iridescent accent used only for active states and underlines. Dark only, on purpose.
+
+- Files: `css/glass-base.css` (tokens, header, phone menu, footer: every page), `css/glass.css` (the main
+  page parts), `js/glass.js` (menu, reveals, scroll effects, projects, photos,
+  photo viewer, copy button) and `js/globe.js` (the globe). The 7 pages share one shell (skip link,
+  header with "Say hello", phone menu, footer); edit the pages directly.
+- Type: [Hanken Grotesk](https://fonts.google.com/specimen/Hanken+Grotesk) 300 to 700. Page titles
+  60 to 230px, weight 600, letter-spacing -0.055em; body 17px.
+- Tokens (`:root` in `css/glass.css`): `--bg #050506`, `--bg-2 #0c0c10` (cards), `--ink #f4f4f2`,
+  `--ink-2 #d4d4d8`, `--dim #8b8b92`, `--line #1d1d22`, `--pink #ff5fb7` (focus, underlines) and
+  `--iri` (pink to sun to cyan; the bar under the current nav item and year).
+- Home: the globe beside the name; a sentence whose words come into focus as you scroll; the app
+  cards on a wheel that turns as you scroll; Data cards; a Galápagos photo window that opens to the
+  full screen; one card per photo year (a small stack that fans out on hover; a swipe row on phones);
+  the cats.
+- The globe (`js/globe.js`, three.js r128 from cdnjs with an integrity hash): land as dots from
+  `viz/nice-weather/data/world.json` (Natural Earth via world-atlas) decoded by the vendored
+  `viz/nice-weather/vendor/topojson-client.min.js`, and one arc from home to each travel place in the
+  photos. The places are listed in `js/globe.js`; add one there when an album adds a new place. The
+  canvas is fixed behind the page and fades out before the element with `data-globe-end`. Pages
+  without WebGL simply show no globe.
+- Photography: the globe again, a sticky year bar that follows the scroll, every photo grouped by
+  year, and a viewer where the photo grows out of its tile (arrow keys, Esc).
+- Motion stops under prefers-reduced-motion (the scroll scenes become plain sections).
+
+### Viz pages (Glass on top of `css/style.css`)
+
+The three pages in `viz/` are built on `css/style.css` and their own `style.css`. They load, in order:
+`css/style.css`, `css/glass-base.css` (the Glass header, phone menu and footer), `css/glass-viz.css`
+(maps the old token names to the Glass palette and widens `.wrap` to the Glass width), then the page's
+`style.css`. Each page's dark palette now applies always (`@media all`), with neutral surfaces; the
+data colours are unchanged. `js/glass.js` runs the menu. The notes below describe `css/style.css`;
+its light values are no longer seen, because `css/glass-viz.css` overrides them.
 
 White page, near-black type, one accent colour, and the photos doing the work. The accent is the
 water in the Galápagos photo at the top of the home page. There are no cards, shadows, gradients or
@@ -181,3 +224,10 @@ two in the meantime.
 <meta name="theme-color" content="#0c1517" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230b6e86'/%3E%3Ctext x='16' y='23' font-family='Helvetica,Arial,sans-serif' font-weight='700' font-size='20' fill='%23fff' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E">
 ```
+
+### History
+
+- 2026-12-19: restyle 5bb50b1 ("looks much worse"), then home versions 3 to 5 (rejected as basic or childish).
+- 2026-12-20: four canvas directions, then a whole-site redesign with picture chips in a big sentence
+  ("only a little better"), then four working prototypes after award-winning sites. The owner chose
+  Glass with the globe; Glass now runs the 7 main pages.

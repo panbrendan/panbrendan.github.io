@@ -144,7 +144,7 @@
     if (r.s >= 75) return `${who} would like it`;
     const worst = [...r.parts].sort((a, b) => b.pts - a.pts)[0];
     if (r.s >= 60) return `${who} would find it OK${worst ? `, a bit ${COMPLAINT[worst.k].replace('too ', '')}` : ''}`;
-    return `${who} finds it ${worst ? COMPLAINT[worst.k] : 'not great'}`;
+    return `${who} would find it ${worst ? COMPLAINT[worst.k] : 'not great'}`;
   }
   const moods = r => `${mood(0, r.A)}, ${mood(1, r.B)}`;
   const binOf = s => s >= 90 ? 4 : s >= 75 ? 3 : s >= 60 ? 2 : s >= 40 ? 1 : 0;

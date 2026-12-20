@@ -11,7 +11,7 @@
  *  - heatmap arms (--ordinal): PASS both arms, both modes
  *  - dividend lens lines (--ordinal): PASS both modes
  *  - dividend lens heatmap ramp (--ordinal): PASS both modes (light end 2.06:1 / 2.33:1)
- * Dark mode follows prefers-color-scheme only; nothing sets data-theme.
+ * The page is always dark (Glass, 2026-12-20); nothing sets data-theme.
  */
 
 .er {
@@ -39,26 +39,27 @@
   --er-h3: #ac7009;
   --er-h4: #8e5606;
   --er-h5: #703f0e;
+  --er-nowd: var(--accent-soft);   /* heatmap lens: no withdrawal needed (its own state, not a share) */
   --er-fs: var(--fs-small, .875rem);
 }
 
-@media (prefers-color-scheme: dark) {
+@media all { /* always dark (Glass, 2026-12-20) */
   .er {
     --er-out: #cd5630;
     --er-low: #0e7a9b;
     --er-up: #2eb2ab;
-    --er-open: #415052;
+    --er-open: #47474f;
     --er-gold: #d6a54d;
     --er-gold-wash: rgba(214, 165, 77, .2);
     --er-r3: #ee8361;
     --er-r2: #cd5630;
     --er-r1: #873b28;
-    --er-mid: #1c292b;
+    --er-mid: #1b1b21;
     --er-c1: #0e7a9b;
     --er-c2: #2eb2ab;
     --er-c3: #6dd2cb;
-    --er-grid: #182729;
-    --er-axis: #2e4246;
+    --er-grid: #18181d;
+    --er-axis: #34343c;
     --er-g1: #895618;
     --er-g2: #b17a21;
     --er-g3: #d4a64c;
@@ -111,6 +112,10 @@
     position: sticky;
     top: calc(var(--nav-h) + 16px);
     align-self: start;
+    /* the plan can grow past the window with later changes: let it scroll on its own */
+    max-height: calc(100vh - var(--nav-h) - 32px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 }
 
@@ -338,7 +343,7 @@
 .chart-sm { height: 160px; }
 .chart canvas, .chart svg { position: absolute; left: 0; top: 0; display: block; }
 .chart svg { overflow: visible; }
-.chart svg text { font-family: var(--font); font-size: 14px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.chart svg text { font-family: var(--font); font-size: 14px; fill: var(--muted); }
 .chart svg .t-ink { fill: var(--ink); font-weight: 600; }
 .chart svg .t-label { fill: var(--ink-2); }
 .chart svg .halo { paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
@@ -480,3 +485,71 @@
 .cross { margin-top: 40px; }
 .cross h3 { font-size: var(--fs-3); font-weight: 700; }
 .cross table { max-width: 560px; }
+
+/* ── Later changes ────────────────────────────────────── */
+
+.changes-field legend { margin-bottom: 6px; }
+@media (min-width: 640px) and (max-width: 999px) { .changes-field { grid-column: 1 / -1; } }
+.changes { list-style: none; margin-top: 4px; }
+.changes[hidden] { display: none; }
+.change-row { padding: 12px 0; border-top: 1px solid var(--line); }
+.change-row:last-child { border-bottom: 1px solid var(--line); }
+.change-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 92px;
+  grid-template-areas: "type year" "amt amt" "when when" "remove remove";
+  gap: 10px 12px;
+  align-items: end;
+}
+.cf { display: grid; gap: 4px; min-width: 0; }
+.cf > label { font-size: var(--er-fs); color: var(--muted); }
+.cf-type { grid-area: type; }
+.cf-year { grid-area: year; }
+.cf-amt { grid-area: amt; }
+.cf-when { grid-area: when; }
+.cf-remove { grid-area: remove; justify-items: end; margin-top: -6px; }
+@media (min-width: 640px) and (max-width: 999px) {
+  .change-grid { grid-template-columns: minmax(0, 1.2fr) 92px minmax(0, 1.4fr) minmax(0, 1.2fr) auto; grid-template-areas: "type year amt when remove"; }
+}
+.change-row select, .num-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: var(--er-fs);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+.num-input { font-size: 1rem; }
+.change-row select:hover, .num-input:hover { border-color: var(--muted); }
+.num-input:focus-visible, .change-row select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-color: var(--ink); }
+.change-hint { font-size: var(--er-fs); color: var(--muted); }
+.change-hint[hidden] { display: none; }
+.change-remove {
+  min-height: 44px;
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .18em;
+}
+.change-remove:hover { color: var(--ink); }
+.change-note { margin-top: 8px; font-size: var(--er-fs); color: var(--ink-2); }
+.change-note[hidden] { display: none; }
+#changes-note { margin-top: 8px; }
+#changes-note[hidden], #changes-empty[hidden] { display: none; }
+.add-change {
+  margin-top: 10px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--ink);
+  border-radius: var(--r);
+  font-weight: 600;
+}
+.add-change:hover:not(:disabled) { background: var(--ink); color: var(--bg); }
+.add-change:disabled { border-color: var(--line); color: var(--muted); cursor: default; }
+
+/* keep focused controls clear of the sticky site nav when the browser scrolls them into view */
+.er input, .er select, .er button, .er summary, .er .chart { scroll-margin-top: calc(var(--nav-h) + 16px); }
+.money-input input { align-self: stretch; }

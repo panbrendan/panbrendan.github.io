@@ -1,0 +1,43 @@
+/* Glass for the viz pages. They are built on css/style.css; this file maps its token names to the
+   Glass palette (always dark) and gives the shared parts the Glass look. Load it after
+   css/style.css and css/glass-base.css, and before the page's own style.css. */
+:root {
+  --bg: #050506;
+  --surface: #0c0c10;
+  --surface-2: #141419;
+  --ink: #f4f4f2;
+  --ink-2: #d4d4d8;
+  --muted: #8b8b92;
+  --line: #24242b;
+  --rule: #6e6e78;
+  --accent: #ff5fb7;
+  --on-accent: #050506;
+  --accent-soft: #2b1626;
+  --shadow: 0 0 0 1px var(--line);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, .6);
+  --font: 'Hanken Grotesk', 'Helvetica Neue', Arial, sans-serif;
+  --sans: var(--font);
+  --serif: var(--font);
+  --fs-1: clamp(2.75rem, 1.6rem + 4.4vw, 6rem);   /* 44 to 96px: page titles */
+  --fs-2: clamp(2rem, 1.5rem + 1.6vw, 3rem);      /* 32 to 48px */
+  --nav-h: 76px;
+  --inner: 1424px;                                /* the Glass width, so content lines up with the header */
+  --gutter: clamp(18px, 4vw, 48px);
+  --r: 10px;
+  --r-lg: 18px;
+  color-scheme: dark;
+}
+
+body { background: var(--bg); color: var(--ink); }
+main { padding-top: var(--nav-h); }
+h1, h2, h3 { font-weight: 600; letter-spacing: -.03em; }
+h1 { letter-spacing: -.05em; line-height: .95; }
+main a { color: var(--ink); text-decoration-color: var(--pink); text-decoration-thickness: 1.5px; }
+main a:hover { color: var(--ink); text-decoration-thickness: 2px; }
+.eyebrow { color: var(--muted); }
+.eyebrow a { text-decoration: none; }
+.eyebrow a:hover { color: var(--ink); }
+.btn { border-radius: 999px; border-color: var(--line-2); background: rgba(255, 255, 255, .06); }
+.btn:hover { background: var(--ink); color: #050506; }
+::selection { background: var(--pink); color: #050506; }
+:focus-visible { outline-color: var(--pink); }

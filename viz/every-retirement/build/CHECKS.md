@@ -126,31 +126,49 @@ For comparison, 1966: covered 0 of 30, typical 28%, start yield 2.94%.
 
 **e. Heatmap and chart agree.** At 4%, the heatmap's covered-year count equals the per-run count for 126 of 126 start years.
 
-## 8. Speed (Node, this machine)
+## 8. Later changes
 
-- Paths + stats for every start year: 0.5 ms.
-- Heatmap (29 rates x every start year): 2.6 ms.
+**a. Income equal to spending from year 1** ($40K a year on $1M at 4%, 60/40): success 100%, most sold by any start year 0.00% of the start, and every end balance equals the start grown at the real portfolio return (worst relative difference 0.0e+0). Pass.
 
-## 9. Browser checks (Puppeteer, added by hand, 2026-12-19, after the site redesign)
+**b. A one-time cost of $100K in year 1** vs starting with $900K and the same $40K spending: success 88.9% vs 88.9%; worst difference in any end balance $0.000000. Pass (the same within rounding).
+
+**c. A mortgage paid off in year 10** (spending -$15K a year from year 10, at 4.5%): success 88.1% to 100.0%; safe withdrawal rate 3.67% to 4.65%. Pass (both rise).
+
+**d. The safe rate with changes is exact.** Plan: income $20K a year from year 8 and a one-time $50K cost in year 3. Safe rate 4.9538% (set by 1966); a 60-step bisection on the simulation gives 4.9538% (difference 2.3e-16). Just below it every complete start year survives: true; 1966 fails just above it. Pass.
+
+**e. % of portfolio rule.** A spending change is ignored by the engine. Adding $25K of income leaves every balance the same (worst difference 0.0e+0) and raises spending: 1950 year one $40,000 to $65,000. Pass.
+
+**f. Guardrails with income.** 5% start, income $20K a year from year 5: success 100.0% to 100.0%. For 1966, total spending in year 15 $19,371 without the income, $40,095 with it (the lower net withdrawal keeps the plan inside the bands, so fewer cuts).
+
+**g. Income covers all spending from year 10** (income $30K a year from year 8, spending -$12K a year from year 10, on $40K at 4%): every complete start year marks years 10 to 30 as "no withdrawal needed" (no dividend share, 2646 years in all), counts none of them as covered, and takes its median share from years 1 to 9 only. Dividends paid all of the withdrawal in 380 of the 1134 years that needed one (33.5%); the typical share is 73%. The heatmap agrees for every start year. Pass.
+
+**h. With no changes nothing moves.** The exact solver with all-zero changes matches the closed-form safe rate for every start year (worst difference 2.6e-16), and sections 1 to 7 are unchanged.
+
+## 9. Speed (Node, this machine)
+
+- Guardrails rule with two later changes. Paths + stats for every start year: 0.5 ms.
+- Heatmap (29 rates x every start year): 3.5 ms.
+
+## 10. Browser checks (Puppeteer, added by hand, 2026-12-19)
 
 Served from the repo root with `python3 -m http.server`, Chrome headless via Puppeteer, each page in a fresh
-browser context: 111 checks, all passed.
+browser context: 144 checks, all passed.
 
 - Total return view and dividend lens, each at 1440 px and 390 px, light and dark. The scheme comes only from
-  emulated `prefers-color-scheme` (there is no theme switch and nothing sets `data-theme`); the test confirms
-  the rendered ground (#ffffff / #0c1517) and that switching the system scheme repaints the page.
+  emulated `prefers-color-scheme`; the test confirms the rendered ground (#ffffff / #0c1517).
 - No console errors or warnings, no failed requests, no sideways scroll, only Schibsted Grotesk loaded, no
   visible text under 14px, and no requests outside this folder, the site's CSS/JS and Google Fonts.
-- Inputs: the rate slider, typed spending (rate follows), the rule switch, length, mix, fee, the lens toggle.
-- Highlight: story buttons, tap and click on a line, arrow keys on the focused chart, the year menu, in both views.
-- Heatmap: hover tooltip, click sets year and rate, arrow-key cursor with a tooltip, in both views.
-- Hash restore: `#p=500000&r=3.5&n=40&s=80&f=0.5&rule=guardrails&y=1929` (390 px, dark, reduced motion)
-  and `#p=750000&r=3&n=30&s=100&f=0&rule=constant&y=1950&lens=div` restore every input, the view and the year.
+- Inputs, highlight, heatmap, tables and hash restore as before, in both views.
+- Later changes: "Add a change" focuses the new amount field; rows go into the hash
+  (`c=i30000.8.e_s-12000.10.e`) and come back from it at 390 px dark; every row control has a label, each row
+  is a labelled group, all row targets are at least 44px, Tab follows the visual order, negative amounts show a
+  minus sign, the % of portfolio rule shows its notes, and removing rows keeps focus nearby.
+- No withdrawal needed (that same plan: income covers all spending from year 10): the lens headline counts only
+  the years that needed a withdrawal and says "From year 10 the income covers all spending, so nothing is
+  withdrawn."; the tiles say how many years needed none; both dividend charts end the lines at year 9, carry the
+  in-place label "No withdrawal needed from year 10" and keep the axis at or under 200%; hovering a later year
+  says "No withdrawal needed"; the heatmap tooltip counts only years that needed a withdrawal; the story panel
+  and the "Paid by dividends" tile say it in plain words (no "All", no 300%).
 - Speed, input to finished redraw (simulation, both charts, heatmap, open tables):
-  1440 px mean 12.2 ms, worst 12.9 ms; 390 px with 4x CPU throttling mean 51.7 ms, worst 54.7 ms
-  (dividend lens: mean 35.6 ms, worst 52.1 ms).
-
-Palettes re-checked on the new grounds (light #ffffff, dark #0c1517) with the dataviz validator: outcome
-lines (all-pairs) PASS, with one contrast WARN in light mode (#3ca8bc 2.79:1, relieved by the legend, tooltip
-and table view); both heatmap arms, the lens line ramp and the re-stepped lens heatmap ramp PASS as ordinal
-ramps in both modes.
+  1440 px mean 12.3 ms, worst 13.0 ms; 390 px with 4x CPU throttling mean 50.9 ms, worst 56.8 ms;
+  dividend lens mean 41.5 ms, worst 47.1 ms; editing a later change mean 46.5 ms, worst 57.6 ms.

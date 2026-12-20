@@ -12,7 +12,8 @@
  *  - The portfolio is rebalanced to the stock/bond mix every month.
  *  - The fee comes off every month: (1 - fee)^(1/12).
  *  - Balances are in units of the starting portfolio (1 = 100%). Every rule is
- *    scale-free, so the dollar amount only changes the labels.
+ *    scale-free, so without later changes the dollar amount only changes the
+ *    labels. Later changes are in dollars, so buildChanges divides them by it.
  *  - Dividend lens: "dividends" are the stock part's dividends (holdings x the
  *    S&P dividend yield / 12 each month). Spending them first and selling only
  *    for the gap leaves exactly the same balances as reinvesting them and
@@ -52,66 +53,149 @@
   }
 
   /**
-   * Run one retirement. rate is the first year's spending as a share of the
-   * starting portfolio. Returns a compact summary; when `rec` is given, it also
-   * fills monthly balances and yearly spending/dividend arrays.
+   * Later changes, turned into per-year arrays in units of the starting portfolio
+   * (the engine is scale-free, so dollars are divided by the portfolio here).
+   * rows: [{ type: 'income' | 'spend', amount: dollars a year (today's dollars),
+   *          year: 1-based year of the retirement, once: bool }]
+   *  - "every year from then": the amount applies in that year and every later year.
+   *  - "once": a lump sum at the start of that year.
+   *  - Income is always positive. A spending change can be negative (a cut).
+   *  - The % of portfolio rule ignores spending changes (it always spends its share
+   *    of the portfolio); income adds to what that retiree can spend.
+   * Returns null when no row applies.
    */
-  function runOne(data, g, start, months, rate, rule, stockShare, rec) {
+  function buildChanges(rows, years, portfolio, rule) {
+    if (!rows || !rows.length || !(portfolio > 0)) return null;
+    const c = {
+      inc: new Float64Array(years), spd: new Float64Array(years),
+      lumpInc: new Float64Array(years), lumpSpd: new Float64Array(years), count: 0,
+    };
+    for (const r of rows) {
+      const y = Math.round(r.year) - 1;
+      if (!(y >= 0 && y < years) || !isFinite(r.amount) || r.amount === 0) continue;
+      const isInc = r.type === 'income';
+      if (!isInc && (RULES[rule] ?? 0) === 1) continue;
+      const v = (isInc ? Math.abs(r.amount) : r.amount) / portfolio;
+      if (r.once) (isInc ? c.lumpInc : c.lumpSpd)[y] += v;
+      else for (let k = y; k < years; k++) (isInc ? c.inc : c.spd)[k] += v;
+      c.count++;
+    }
+    return c.count ? c : null;
+  }
+
+  // A year whose net withdrawal is zero or less (income covers all spending) is its own
+  // state, "no withdrawal needed": it has no dividend share (div = NaN, noWd = 1), it is
+  // not counted as a year dividends covered, and it stays out of the median share.
+  const NO_WD_EPS = 1e-9;   // of the starting portfolio, i.e. $0.001 on $1M
+
+  /**
+   * Run one retirement. rate is the first year's spending as a share of the
+   * starting portfolio, before later changes. Returns a compact summary; when `rec`
+   * is given, it also fills monthly balances and yearly arrays:
+   *   spend  = what the retiree spends that year (all sources)
+   *   net    = what that year takes from the portfolio (negative = a surplus went in)
+   *   divAmt = the stock part's dividends that year
+   *   div    = divAmt / net (NaN in a year with no withdrawal)
+   *   noWd   = 1 in a year with no withdrawal (income covered all spending)
+   * How the rules use later changes (chg, from buildChanges):
+   *   same real amount: take planned spending + spending changes - income
+   *   % of portfolio:   take rate x portfolio; income adds to spending, not to the portfolio
+   *   guardrails:       the guardrail test uses the net withdrawal; cuts and raises
+   *                     apply to the planned spending
+   * A surplus (income above spending) is added to the portfolio.
+   */
+  function runOne(data, g, start, months, rate, rule, stockShare, rec, chg) {
     const N = data.n;
-    let B = 1, annual = rate, w = rate / 12;
+    let B = 1, annual = rate;
     let ranOut = -1, lasted = months, min = 1, minAt = 0;
-    let yDiv = 0, ySpend = 0, minSpend = rate, minSpendYear = 0;
-    let covered = 0, fullYrs = 0;   // years in which dividends paid all of the spending
+    let yDiv = 0, yNet = 0, ySpend = 0, minSpend = Infinity, minSpendYear = 0;
+    let covered = 0, fullYrs = 0, noWdYrs = 0;   // covered: dividends paid a (positive) withdrawal
+    let net = 0, lump = 0;
     let m = 0;
     for (; m < months; m++) {
       const t = start + m;
       if (t >= N) break;
-      if (m > 0 && m % 12 === 0) {
-        const k = m / 12 - 1;
-        if (rec) { rec.spend[k] = ySpend; rec.div[k] = ySpend > 0 ? yDiv / ySpend : 0; }
-        fullYrs++;
-        if (ySpend > 0 && yDiv >= ySpend) covered++;
-        yDiv = 0; ySpend = 0;
-        if (rule === 1) annual = rate * B;
-        else if (rule === 2) {
-          const cur = annual / B;
-          if (cur > rate * GUARD.upper) annual *= GUARD.cut;
-          else if (cur < rate * GUARD.lower) annual *= GUARD.raise;
+      if (m % 12 === 0) {
+        const k = m / 12;
+        if (k > 0) {
+          fullYrs++;
+          const none = yNet <= NO_WD_EPS;
+          if (none) noWdYrs++; else if (yDiv >= yNet) covered++;
+          if (rec) { rec.spend[k - 1] = ySpend; rec.net[k - 1] = yNet; rec.divAmt[k - 1] = yDiv; rec.div[k - 1] = none ? NaN : yDiv / yNet; rec.noWd[k - 1] = none ? 1 : 0; }
+          yDiv = 0; yNet = 0;
         }
-        w = annual / 12;
-        if (annual < minSpend) { minSpend = annual; minSpendYear = m / 12; }
+        const inc = chg ? chg.inc[k] : 0, spd = chg ? chg.spd[k] : 0;
+        const lInc = chg ? chg.lumpInc[k] : 0, lSpd = chg ? chg.lumpSpd[k] : 0;
+        if (k > 0) {
+          if (rule === 1) annual = rate * B;
+          else if (rule === 2) {
+            const cur = (annual + spd - inc) / B;
+            if (cur > rate * GUARD.upper) annual *= GUARD.cut;
+            else if (cur < rate * GUARD.lower) annual *= GUARD.raise;
+          }
+        }
+        if (rule === 1) { net = annual / 12; lump = 0; ySpend = annual + inc + lInc; }
+        else { net = (annual + spd - inc) / 12; lump = lSpd - lInc; ySpend = annual + spd + lSpd; }
+        if (ySpend < minSpend) { minSpend = ySpend; minSpendYear = k; }
       }
+      const w = m % 12 === 0 ? net + lump : net;
       if (rec) rec.path[m] = B;
       if (B < min) { min = B; minAt = m; }
-      if (B < w || B <= 0) {
+      if (w > 0 && B < w) {
         // Not enough for this month: spend what is left, then the money is gone.
         ranOut = m;
-        lasted = m + (w > 0 ? B / w : 0);
+        lasted = m + B / w;
         min = 0; minAt = m;
         B = 0;
         break;
       }
       const invested = B - w;
       yDiv += stockShare * invested * data.dy[t] / 12;
-      ySpend += w;
+      yNet += w;
       B = invested * g[t];
     }
     const complete = ranOut >= 0 || m >= months;
     // the loop stopped on a year boundary: that last year is not counted yet
     const lastYearOpen = ranOut < 0 && m % 12 === 0 && m > 0;
-    if (lastYearOpen) { fullYrs++; if (ySpend > 0 && yDiv >= ySpend) covered++; }
+    if (lastYearOpen) {
+      fullYrs++;
+      const none = yNet <= NO_WD_EPS;
+      if (none) noWdYrs++; else if (yDiv >= yNet) covered++;
+      const k = m / 12 - 1;
+      if (rec) { rec.spend[k] = ySpend; rec.net[k] = yNet; rec.divAmt[k] = yDiv; rec.div[k] = none ? NaN : yDiv / yNet; rec.noWd[k] = none ? 1 : 0; }
+    }
     if (rec) {
       rec.path[m] = B;
       rec.len = m + 1;
-      const fullYears = Math.floor(m / 12);
-      if (lastYearOpen) {
-        rec.spend[fullYears - 1] = ySpend;
-        rec.div[fullYears - 1] = ySpend > 0 ? yDiv / ySpend : 0;
-      }
-      rec.years = ranOut >= 0 ? Math.floor(ranOut / 12) : fullYears;
+      rec.years = ranOut >= 0 ? Math.floor(ranOut / 12) : Math.floor(m / 12);
     }
     if (B < min) { min = B; minAt = m; }
-    return { complete, ranOut, lasted, end: B, min, minAt, months: m, minSpend, minSpendYear, covered, fullYrs };
+    if (!isFinite(minSpend)) minSpend = rate;
+    return { complete, ranOut, lasted, end: B, min, minAt, months: m, minSpend, minSpendYear, covered, fullYrs, noWdYrs };
+  }
+
+  /**
+   * The safe rate with later changes (same real amount rule, changes held in
+   * dollars). Balance before month t is a_t - w * b_t for a monthly base spending
+   * w, and month t takes w + d_t (d_t = spending changes - income, plus lump sums in
+   * the first month of a year). A month fails only if w + d_t > 0 and the balance is
+   * short, so each month allows w <= (a_t - d_t) / (b_t + 1), or any w <= -d_t when
+   * income covers the month. The answer is the smallest bound. Exact, one pass.
+   */
+  function maxRateWith(g, start, months, chg) {
+    let a = 1, b = 0, best = Infinity;
+    for (let m = 0; m < months; m++) {
+      const k = Math.floor(m / 12);
+      let d = (chg.spd[k] - chg.inc[k]) / 12;
+      if (m % 12 === 0) d += chg.lumpSpd[k] - chg.lumpInc[k];
+      const bound = (a - d) / (b + 1);
+      const lim = d < 0 ? Math.max(bound, -d) : bound;
+      if (lim < best) best = lim;
+      const gt = g[start + m];
+      a = (a - d) * gt;
+      b = (b + 1) * gt;
+    }
+    return Math.max(0, 12 * best);
   }
 
   /**
@@ -144,49 +228,67 @@
     const months = p.years * 12;
     const rule = RULES[p.rule] ?? 0;
     const g = growth(data, p.stocks, p.fee);
+    const chg = p.changes || null;
     const starts = startYears(data, months, true);
     const runs = starts.map(s => {
       const rec = {
         path: new Float32Array(months + 1),
         spend: new Float32Array(p.years),
+        net: new Float32Array(p.years),
+        divAmt: new Float32Array(p.years),
         div: new Float32Array(p.years),
+        noWd: new Uint8Array(p.years),
         len: 0, years: 0,
       };
-      const r = runOne(data, g, s.start, months, p.rate, rule, p.stocks, rec);
+      const r = runOne(data, g, s.start, months, p.rate, rule, p.stocks, rec, chg);
       // Unfinished windows are 'open' even if they already ran out: they are not counted.
       const outcome = !s.complete ? 'open' : r.ranOut >= 0 ? 'out' : r.end < 1 ? 'low' : 'up';
       return Object.assign(r, rec, lensStats(rec), {
         year: s.year, start: s.start, counted: s.complete, outcome,
-        maxRate: s.complete ? maxRate(g, s.start, months) : NaN,
+        maxRate: s.complete ? (chg ? maxRateWith(g, s.start, months, chg) : maxRate(g, s.start, months)) : NaN,
       });
     });
     return { g, runs, months, summary: summarize(runs, p), lens: summarizeLens(runs, p) };
   }
 
-  /** Per retirement: typical coverage, longest run of years that needed selling, total sold. */
+  /**
+   * Per retirement: typical dividend share (years with a withdrawal only), longest run
+   * of years that needed a sale, total sold, and when withdrawals stopped being needed.
+   */
   function lensStats(rec) {
-    let run = 0, longest = 0, longestAt = 0, sold = 0;
+    let run = 0, longest = 0, longestAt = 0, sold = 0, firstNoWd = -1, noWdAfter = true;
     const vals = [];
     for (let k = 0; k < rec.years; k++) {
-      const c = rec.div[k];
-      vals.push(c);
-      sold += rec.spend[k] * Math.max(0, 1 - c);
-      if (c < 1) { run++; if (run > longest) { longest = run; longestAt = k - run + 1; } } else run = 0;
+      if (rec.noWd[k]) { if (firstNoWd < 0) firstNoWd = k; run = 0; continue; }
+      if (firstNoWd >= 0) noWdAfter = false;
+      vals.push(rec.div[k]);
+      const gap = rec.net[k] - rec.divAmt[k];
+      if (gap > 0) { sold += gap; run++; if (run > longest) { longest = run; longestAt = k - run + 1; } } else run = 0;
     }
-    return { divMedian: median(vals), sellRun: longest, sellRunAt: longestAt, sold };
+    return { divMedian: median(vals), sellRun: longest, sellRunAt: longestAt, sold,
+      firstNoWd, noWdAfter: firstNoWd >= 0 && noWdAfter };
   }
 
   function summarizeLens(runs, p) {
     const done = runs.filter(r => r.counted);
-    let covered = 0, best = null, worst = null;
+    let covered = 0, noWd = 0, best = null, worst = null;
+    const needOf = r => p.years - r.noWdYrs;   // years after running out still needed money
+    const shareOf = r => needOf(r) ? r.covered / needOf(r) : -1;
     for (const r of done) {
       covered += r.covered;
-      if (!best || r.covered > best.covered || (r.covered === best.covered && r.divMedian > best.divMedian)) best = r;
+      noWd += r.noWdYrs;
+      if (!best || shareOf(r) > shareOf(best) || (shareOf(r) === shareOf(best) && r.divMedian > best.divMedian)) best = r;
       if (!worst || r.sellRun > worst.sellRun || (r.sellRun === worst.sellRun && r.divMedian < worst.divMedian)) worst = r;
     }
-    const total = done.length * p.years;     // years after running out count as not covered
+    const total = done.length * p.years;
+    const need = total - noWd;
+    // the usual case with later changes: every retirement stops withdrawing in the same year, for good
+    const firsts = new Set(done.map(r => r.noWdAfter ? r.firstNoWd : -2));
+    const noWdFrom = done.length && firsts.size === 1 && !firsts.has(-2) ? [...firsts][0] : null;
     return {
-      yearsCovered: covered, yearsTotal: total, shareCovered: total ? covered / total : NaN,
+      yearsCovered: covered, yearsTotal: total, yearsNoWd: noWd, yearsNeeding: need,
+      shareCovered: need ? covered / need : NaN, shareNoWd: total ? noWd / total : 0, noWdFrom,
+      needOf,
       typical: median(done.map(r => r.divMedian).filter(v => v === v)),
       best, worstStretch: worst,
       sellEveryYear: done.filter(r => r.sellRun >= p.years).length,
@@ -220,7 +322,7 @@
     let leanest = null;
     for (const r of done) if (!leanest || r.minSpend < leanest.minSpend) leanest = r;
     // dividend coverage: each retiree's median year, then the median retiree
-    const cover = done.map(r => median(Array.from(r.div.subarray(0, r.years)).filter(v => v > 0)))
+    const cover = done.map(r => r.divMedian)
       .filter(v => v === v);
     return {
       count: done.length,
@@ -247,17 +349,21 @@
     const starts = startYears(data, months, false);
     const vals = new Float32Array(rates.length * starts.length);
     const cover = new Float32Array(rates.length * starts.length);   // dividend lens
+    const covN = new Uint8Array(rates.length * starts.length), needN = new Uint8Array(rates.length * starts.length);
     for (let ri = 0; ri < rates.length; ri++) {
       for (let si = 0; si < starts.length; si++) {
-        const r = runOne(data, g, starts[si].start, months, rates[ri], rule, p.stocks, null);
+        const r = runOne(data, g, starts[si].start, months, rates[ri], rule, p.stocks, null, p.changes || null);
         vals[ri * starts.length + si] = r.ranOut >= 0 ? -(1 - r.lasted / months) : r.end;
-        cover[ri * starts.length + si] = r.covered / p.years;
+        const need = p.years - r.noWdYrs;
+        cover[ri * starts.length + si] = need ? r.covered / need : NaN;   // NaN: no year needed a withdrawal
+        covN[ri * starts.length + si] = r.covered;
+        needN[ri * starts.length + si] = need;
       }
     }
-    return { years: starts.map(s => s.year), rates, vals, cover };
+    return { years: starts.map(s => s.year), rates, vals, cover, covN, needN };
   }
 
-  const API = { RULES, GUARD, prepare, growth, runOne, maxRate, startYears, simulateAll, grid, median };
+  const API = { RULES, GUARD, prepare, growth, buildChanges, runOne, maxRate, maxRateWith, startYears, simulateAll, grid, median };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.EREngine = API;
 })(typeof self !== 'undefined' ? self : this);

@@ -270,11 +270,11 @@
     // tiles
     const ok = n >= MIN_CELL;
     $('k-bad').textContent = ok ? pctStr(tot[1] / n) : '–';
-    $('k-bad-sub').textContent = ok ? `U.S. ${pctStr(nat[1] / nat[0])}` : `Under ${MIN_CELL} flights`;
+    $('k-bad-sub').textContent = ok ? `U.S. average ${pctStr(nat[1] / nat[0])}` : `Under ${MIN_CELL} flights`;
     $('k-ot').textContent = ok ? pctStr(tot[3] / n) : '–';
-    $('k-ot-sub').textContent = ok ? `Reached the gate within 15 min of schedule. U.S. ${pctStr(nat[3] / nat[0])}` : `Under ${MIN_CELL} flights`;
+    $('k-ot-sub').textContent = ok ? `Reached the gate less than 15 min after schedule. U.S. average ${pctStr(nat[3] / nat[0])}` : `Under ${MIN_CELL} flights`;
     $('k-canc').textContent = ok ? cancStr(tot[2] / n) : '–';
-    $('k-canc-sub').textContent = ok ? `U.S. ${cancStr(nat[2] / nat[0])}` : `Under ${MIN_CELL} flights`;
+    $('k-canc-sub').textContent = ok ? `U.S. average ${cancStr(nat[2] / nat[0])}` : `Under ${MIN_CELL} flights`;
     $('k-n').textContent = fmtInt(n);
     $('k-n-sub').textContent = `${state.m ? `${MONTHS_LONG[state.m - 1]} ${MONTH_YEARS[state.m]}` : IDX.rangeLabel}, ${dayStr}`;
     $('kpis').classList.toggle('is-small', small);
@@ -298,7 +298,7 @@
       } else {
         main.append(`${who}${when}, the hour makes little difference: flights leave 30+ min late or are canceled about `, pill(tot[1] / n), ' of the time.');
       }
-      sub.textContent = `Across ${what}, ${pctStr(tot[1] / n)} did. ${usLine} Only hours with at least ${fmtInt(Math.ceil(minN))} flights are compared.` +
+      sub.textContent = `Across all ${what}, ${pctStr(tot[1] / n)} left 30+ min late or were canceled. ${usLine} Only hours with at least ${fmtInt(Math.ceil(minN))} flights are compared.` +
         (small ? ' With this few flights, read every number here as rough.' : '');
     } else {
       const k = hours40.length;
@@ -636,7 +636,7 @@
     const rows = airlineRows(totals, state.al, daysFor(state.m));
     const all = totals.reduce((a, t) => a.map((v, j) => v + t[j]), [0, 0, 0, 0]);
     $('airlines-title').textContent = `Airlines at ${state.a}`;
-    $('airlines-sub').textContent = `Chance a flight leaves 30+ minutes late or is canceled${state.m ? ' in ' + MONTHS_LONG[state.m - 1] : ''}. The line is the likely range; the dashed line is all airlines here.`;
+    $('airlines-sub').textContent = `Chance a flight leaves 30+ minutes late or is canceled${state.m ? ' in ' + MONTHS_LONG[state.m - 1] : ''}. The short line through each dot is its likely range; the dashed line is the rate for all airlines here.`;
     const few = drawDotRows(d3.select('#airlines-svg'), $('airlines-chart'), $('airlines-tip'), rows, {
       ref: all[0] ? all[1] / all[0] : NaN, refLabel: 'All airlines', anySel: !!state.al,
       onPick: (code) => setState({ al: state.al === code ? '' : code }),
