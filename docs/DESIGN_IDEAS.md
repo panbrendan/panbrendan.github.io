@@ -15,10 +15,9 @@ the macOS Trash), so this file describes the ideas in words, for other pages to 
 - **2021 is included** (confirmed by the owner).
 - **Built:** Glass runs the 7 main pages (see the README, "Design"). The globe loads the land data and
   topojson-client from the repo (`viz/nice-weather/`).
-- **Still open:**
-  - three.js r128 still comes from cdnjs (pinned, with an integrity hash). Vendor it into the repo if the CDN
-    ever becomes a problem.
-  - Idea, not built: small labels on the globe arcs (place and year) that link to that year's photos.
+- **Decided:**
+  - No place labels on the globe arcs: the owner decided against them (2026-12-20, "keeps it clean").
+  - three.js stays on cdnjs (owner, 2026-12-20).
 
 ## Flight (prototype D): one section, not the whole site
 

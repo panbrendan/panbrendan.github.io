@@ -1,5 +1,5 @@
 /* The glass globe: land as dots (Natural Earth through world-atlas, vendored in viz/nice-weather/data)
-   and an arc from home to each travel place in the photographs. Needs three.js r128 and topojson-client.
+   and an arc from home (Virginia) to each place the owner has travelled to. Needs three.js r128 and topojson-client.
    The canvas (#gl) is fixed behind the page and fades out before the element marked [data-globe-end]. */
 (() => {
   const canvas = document.getElementById('gl');
@@ -30,23 +30,33 @@
 
   const globe = new THREE.Group();
   globe.add(new THREE.Mesh(new THREE.SphereGeometry(1.2, 96, 64), new THREE.ShaderMaterial({ uniforms: { t: T }, vertexShader: VS, fragmentShader: FS })));
-  // Home, then the travel places in data/photos.json (Galápagos, Chichén Itzá, Antelope Canyon, Korčula, Alishan, Mt. Fuji, Bangkok)
+  // Home (Virginia), then every place the owner has travelled to (list from the owner, 2026-12-20).
+  // Each arc is coloured by its direction from home, so neighbouring arcs differ.
   const home = ll(38.96, -77.34, 1).normalize();
-  const places = [[-.75, -90.3], [20.68, -88.57], [36.86, -111.37], [42.96, 17.13], [23.51, 120.8], [35.36, 138.73], [13.75, 100.5]];
-  const hues = ['#ff5fb7', '#ffd36e', '#7ef0ff', '#b28cff', '#7dffb0', '#ff8f6b', '#8fb2ff'];
-  const arcs = places.map(([la, lo], i) => {
-    const to = ll(la, lo, 1).normalize(), th = home.angleTo(to), pts = [];
-    for (let k = 0; k <= 48; k++) {
-      const s = k / 48;
-      const p = home.clone().multiplyScalar(Math.sin((1 - s) * th) / Math.sin(th)).add(to.clone().multiplyScalar(Math.sin(s * th) / Math.sin(th)));
-      pts.push(p.multiplyScalar(1.21 + (.04 + .2 * th / Math.PI) * Math.sin(Math.PI * s)));
-    }
-    const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 96, .009, 6, false);
-    globe.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: hues[i] })));
-    const dot = new THREE.Mesh(new THREE.SphereGeometry(.028, 12, 8), new THREE.MeshBasicMaterial({ color: hues[i] }));
-    dot.position.copy(to.clone().multiplyScalar(1.212)); globe.add(dot);
-    return { geo, delay: .4 + i * .3 };
-  });
+  const places = [
+    ['California', 36.78, -119.42], ['Arizona', 36.86, -111.37], ['Banff', 51.18, -115.57], ['Toronto', 43.65, -79.38], ['New York', 40.71, -74.0],
+    ['Ohio', 39.96, -82.99], ['Michigan', 42.73, -84.55], ['Indiana', 39.77, -86.16], ['Chicago', 41.88, -87.63], ['Florida', 28.54, -81.38],
+    ['Mexico', 20.68, -88.57], ['Ecuador', -0.18, -78.47], ['Galápagos', -0.75, -90.3],
+    ['Spain', 40.42, -3.7], ['France', 48.86, 2.35], ['Germany', 50.11, 8.68], ['Croatia', 42.96, 17.13],
+    ['Beijing', 39.9, 116.41], ['Jinan', 36.65, 117.12], ['Shanghai', 31.23, 121.47], ['Chongqing', 29.56, 106.55],
+    ['Taiwan', 23.51, 120.8], ['Japan', 35.36, 138.73], ['Thailand', 13.75, 100.5],
+  ];
+  const bearing = (la, lo) => { const r = Math.PI / 180, p1 = 38.96 * r, p2 = la * r, dl = (lo + 77.34) * r; return (Math.atan2(Math.sin(dl) * Math.cos(p2), Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl)) / r + 360) % 360; };
+  const arcs = places.map(([, la, lo]) => ({ la, lo, to: ll(la, lo, 1).normalize() })).map(p => ({ ...p, th: home.angleTo(p.to) }))
+    .sort((a, b) => a.th - b.th).map((p, i) => {
+      const { to, th } = p, pts = [], near = th < .2;            // under about 1,270 km: a low, thin arc
+      for (let k = 0; k <= 48; k++) {
+        const s = k / 48;
+        const q = home.clone().multiplyScalar(Math.sin((1 - s) * th) / Math.sin(th)).add(to.clone().multiplyScalar(Math.sin(s * th) / Math.sin(th)));
+        pts.push(q.multiplyScalar(1.21 + (near ? .012 + .1 * th : .04 + .2 * th / Math.PI) * Math.sin(Math.PI * s)));
+      }
+      const color = new THREE.Color().setHSL(bearing(p.la, p.lo) / 360, .85, .66);
+      const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 96, near ? .006 : .008, 6, false);
+      globe.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color })));
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(near ? .02 : .026, 12, 8), new THREE.MeshBasicMaterial({ color }));
+      dot.position.copy(to.clone().multiplyScalar(1.212)); globe.add(dot);
+      return { geo, delay: .4 + i * .12 };
+    });
   const hm = new THREE.Mesh(new THREE.SphereGeometry(.04, 16, 12), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
   hm.position.copy(home.clone().multiplyScalar(1.214)); globe.add(hm);
 
