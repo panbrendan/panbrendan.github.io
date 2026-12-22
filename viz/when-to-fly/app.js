@@ -33,6 +33,7 @@
   let MONTH_YEARS = new Array(13).fill('');
   let S = null;            // current shard
   let BASEMAP = null;
+  let BASEMAP_P = null;
   const shardCache = new Map();
   const state = { a: DEFAULT_AIRPORT, al: '', m: 0, d: '' };
 
@@ -288,17 +289,21 @@
     const hours40 = HOUR_ORDER.filter((h) => hours[h][0] >= MIN_CELL);
     const minN = Math.max(MIN_CELL * 2.5, n * 0.02);
     const cand = HOUR_ORDER.filter((h) => hours[h][0] >= minN).map((h) => ({ h, n: hours[h][0], p: hours[h][1] / hours[h][0] }));
+    const thin = HOUR_ORDER.filter((h) => hours[h][0] >= 100 && hours[h][0] < minN).map((h) => ({ h, n: hours[h][0], p: hours[h][1] / hours[h][0] }));
     if (cand.length >= 2) {
       const best = cand.reduce((a, b) => (b.p < a.p ? b : a));
       const worst = cand.reduce((a, b) => (b.p > a.p ? b : a));
       if (worst.p - best.p >= 0.03) {
         const art = (h) => (/^(8|11) /.test(hourStr(h)) ? 'an' : 'a');
-        main.append(`${who}${when}, ${art(best.h)} `, el('b', null, hourStr(best.h)), ' departure leaves 30+ min late or is canceled ',
+        main.append(`${who}${when}, among its busier hours, ${art(best.h)} `, el('b', null, hourStr(best.h)), ' departure leaves 30+ min late or is canceled ',
           pill(best.p), ` of the time; ${art(worst.h)} `, el('b', null, hourStr(worst.h)), ' one, ', pill(worst.p), '.');
       } else {
         main.append(`${who}${when}, the hour makes little difference: flights leave 30+ min late or are canceled about `, pill(tot[1] / n), ' of the time.');
       }
-      sub.textContent = `Across all ${what}, ${pctStr(tot[1] / n)} left 30+ min late or were canceled. ${usLine} Only hours with at least ${fmtInt(Math.ceil(minN))} flights are compared.` +
+      const rarer = thin.length ? thin.reduce((a, b) => (b.p > a.p ? b : a)) : null;
+      const rarerLine = rarer && rarer.p > worst.p + 0.02
+        ? ` A rarer hour was worse: ${hourStr(rarer.h)}, ${pctStr(rarer.p)} of ${fmtInt(rarer.n)} flights.` : '';
+      sub.textContent = `Across all ${what}, ${pctStr(tot[1] / n)} left 30+ min late or were canceled. ${usLine} Hours with only a few flights are left out of the comparison.${rarerLine}` +
         (small ? ' With this few flights, read every number here as rough.' : '');
     } else {
       const k = hours40.length;
@@ -312,8 +317,7 @@
   // ── Heatmap ──────────────────────────────────────────────
   const heat = { cursor: null, layout: null };
 
-  function renderHeatLegend() {
-    const ul = $('heat-legend');
+  function renderLegend(ul, withFaded) {
     ul.replaceChildren();
     const li = el('li');
     const ramp = el('span', 'ramp');
@@ -327,9 +331,35 @@
     li.append(ramp);
     ul.append(li);
     const e = el('li', 'lg-empty');
-    e.append(el('span', 'key key-empty'), document.createTextNode(`Under ${MIN_CELL} flights`));
+    e.append(el('span', withFaded ? 'key key-empty' : 'key key-hollow'), document.createTextNode(withFaded ? `Under ${MIN_CELL} flights` : `Hollow: under ${MIN_CELL} flights`));
     ul.append(e);
+    if (withFaded) {
+      const f = el('li', 'lg-empty');
+      f.append(el('span', 'key key-faded'), document.createTextNode('Hatched: fewer flights, read as rough'));
+      ul.append(f);
+    }
   }
+  const renderHeatLegend = () => renderLegend($('heat-legend'), true);
+  const renderMapLegend = () => renderLegend($('map-legend'), false);
+
+  // Hatch overlay for rough cells: keeps the fill (and its meaning) and the label contrast.
+  // One dark and one light diagonal line, so it shows on both dark and light bins.
+  function addHatch(svg) {
+    const id = 'hatch-' + svg.attr('id');
+    const pat = svg.append('defs').append('pattern').attr('id', id).attr('width', 5).attr('height', 5)
+      .attr('patternUnits', 'userSpaceOnUse').attr('patternTransform', 'rotate(45)');
+    pat.append('line').attr('x1', 0).attr('x2', 0).attr('y1', 0).attr('y2', 5).attr('stroke', '#050506').attr('stroke-opacity', .5).attr('stroke-width', 1.2);
+    pat.append('line').attr('x1', 2.5).attr('x2', 2.5).attr('y1', 0).attr('y2', 5).attr('stroke', '#fff').attr('stroke-opacity', .4).attr('stroke-width', 1);
+    return `url(#${id})`;
+  }
+
+  // A cell is "rough" when it rests on under 150 flights or its likely range (95%) is wider than 20 points.
+  const isRough = (t, days) => {
+    if (t[0] < 150) return true;
+    // Rough only when the likely range (95%) is wider than 20 points: wide enough to change the reading.
+    const [lo, hi] = interval(t[1], t[0], days);
+    return hi - lo > 0.2;
+  };
 
   function renderHeat() {
     const chart = $('heat-chart');
@@ -349,6 +379,7 @@
     const totalH = headH + rowsH + gap + cellH + 4;
     svg.attr('width', plotW).attr('height', totalH);
     svg.selectAll('*').remove();
+    const hatch = addHatch(svg);
     heat.layout = { labelW, gap, headH, cellH, cellW, hours, H, plotW };
     const colX = (j) => labelW + j * cellW + (j === 12 ? gap : 0);
     const rowY = (i) => headH + (i === hours.length ? rowsH + gap : i * cellH);
@@ -371,25 +402,27 @@
       .attr('class', 't-label').text('All');
 
     const cells = svg.append('g');
-    const drawCell = (x, y, t, textOn) => {
+    const drawCell = (x, y, t, textOn, days) => {
       const n = t[0];
       if (n < MIN_CELL) {
         cells.append('circle').attr('class', 'empty-dot').attr('cx', x + (cellW - 2) / 2).attr('cy', y + (cellH - 2) / 2).attr('r', 1.6);
         return;
       }
       const p = t[1] / n, b = binOf(p);
+      const rough = isRough(t, days);
       cells.append('rect').attr('class', 'r' + b).attr('x', x).attr('y', y).attr('width', cellW - 2).attr('height', cellH - 2).attr('rx', 3);
+      if (rough) cells.append('rect').attr('class', 'hatch').attr('x', x).attr('y', y).attr('width', cellW - 2).attr('height', cellH - 2).attr('rx', 3).attr('fill', hatch);
       if (textOn) {
         cells.append('text').attr('class', 't-cell rt' + b).attr('x', x + (cellW - 2) / 2).attr('y', y + cellH / 2 + 4)
           .attr('text-anchor', 'middle').text(pctStr(p));
       }
     };
     hours.forEach((h, i) => {
-      for (let j = 0; j < 12; j++) drawCell(colX(j), rowY(i), H.grid[j + 1][h], showText && j === activeCol);
-      drawCell(colX(12), rowY(i), H.hour[h], showText && activeCol === 12);
+      for (let j = 0; j < 12; j++) drawCell(colX(j), rowY(i), H.grid[j + 1][h], showText && j === activeCol, DAYS_BY_MONTH[j + 1]);
+      drawCell(colX(12), rowY(i), H.hour[h], showText && activeCol === 12, DAYS_ALL);
     });
-    for (let j = 0; j < 12; j++) drawCell(colX(j), rowY(hours.length), H.month[j + 1], showText);
-    drawCell(colX(12), rowY(hours.length), H.all, showText);
+    for (let j = 0; j < 12; j++) drawCell(colX(j), rowY(hours.length), H.month[j + 1], showText, DAYS_BY_MONTH[j + 1]);
+    drawCell(colX(12), rowY(hours.length), H.all, showText, DAYS_ALL);
 
     // selected-month outline
     svg.append('rect').attr('class', 'col-sel')
@@ -711,7 +744,9 @@
     g.append('line').attr('class', 'axis').attr('x1', left).attr('x2', W - right).attr('y1', top + plotH + 0.5).attr('y2', top + plotH + 0.5);
     causes.hot = g.append('rect').attr('class', 'col-hot').attr('y', top - 4).attr('height', plotH + 4).attr('rx', 6).style('display', 'none');
     const labelEvery = band < 18 ? 3 : band < 30 ? 2 : 1;
+    const hatchC = addHatch(svg);
     const bars = svg.append('g');
+    let anyThin = false;
     cols.forEach((c, i) => {
       const cx = left + band * i + band / 2;
       if (i % labelEvery === 0) {
@@ -721,6 +756,8 @@
         bars.append('circle').attr('class', 'empty-dot').attr('cx', cx).attr('cy', top + plotH - 4).attr('r', 1.6);
         return;
       }
+      const thinCol = c.n < 1000;
+      if (thinCol) anyThin = true;
       let acc = 0;
       const segs = c.mins.map((v, k) => ({ v, k })).filter((s) => s.v > 0);
       segs.forEach((s, si) => {
@@ -735,12 +772,13 @@
         if (isTop) bars.append('path').attr('class', 'seg').attr('d', roundTop(x, y1, barW, h, 4)).style('fill', `var(--c-${CAUSES[s.k].key})`);
         else bars.append('rect').attr('class', 'seg').attr('x', x).attr('y', y1).attr('width', barW).attr('height', h).style('fill', `var(--c-${CAUSES[s.k].key})`);
       });
+      if (thinCol && acc > 0) bars.append('path').attr('class', 'hatch').attr('d', roundTop(cx - barW / 2, y(acc), barW, y(0) - y(acc), 4)).attr('fill', hatchC);
     });
     if (!shown.length) {
       svg.append('text').attr('class', 't-label').attr('x', left + 8).attr('y', top + plotH / 2).text(`No departure hour has ${MIN_CELL}+ flights here.`);
     }
     if (causes.idx >= cols.length) causes.idx = -1;
-    $('causes-sub').textContent = `Minutes of arrival delay per scheduled flight, by the cause the airline reported, for each departure hour${state.al ? ' on ' + airlineName(state.al) : ''}${state.m ? ' in ' + MONTHS_LONG[state.m - 1] : ''}.`;
+    $('causes-sub').textContent = `Minutes of arrival delay per scheduled flight, by the cause the airline reported, for each departure hour${state.al ? ' on ' + airlineName(state.al) : ''}${state.m ? ' in ' + MONTHS_LONG[state.m - 1] : ''}.${anyThin ? ' Hatched columns have under 1,000 flights; read them as rough.' : ''}`;
     renderCausesTable(cols);
   }
 
@@ -820,9 +858,8 @@
   // ── Map + routes ─────────────────────────────────────────
   const map = { pts: [], delaunay: null, hover: -1, order: [] };
 
-  function loadBasemap() {
-    if (BASEMAP) return Promise.resolve(BASEMAP);
-    return fetch(`data/us-states.json?v=${DATA_V}`).then((r) => r.json()).then((topo) => {
+  // One shared promise, so boot() and renderMap() never download the file twice.
+  const loadBasemap = () => (BASEMAP_P ||= fetch(`data/us-states.json?v=${DATA_V}`).then((r) => r.json()).then((topo) => {
       const fc = topojson.feature(topo, topo.objects.states);
       const islands = new Set(['72', '78']);
       BASEMAP = {
@@ -830,8 +867,7 @@
         islands: { type: 'FeatureCollection', features: fc.features.filter((f) => islands.has(f.id)) },
       };
       return BASEMAP;
-    });
-  }
+    }).catch((e) => { BASEMAP_P = null; throw e; }));
 
   const inIslands = (lon, lat) => lon > -68.6 && lon < -64.2 && lat > 17.4 && lat < 18.9;
 
@@ -900,7 +936,7 @@
       if (few) c.attr('class', 'dest few');
       else {
         const b = binOf(p.t[1] / p.t[0]);
-        c.attr('class', 'dest r' + b).style('stroke', `var(--r${Math.min(6, b + 2)})`);
+        c.attr('class', 'dest r' + b).style('stroke', `var(--r${Math.min(6, b + 3)})`);
       }
     });
     // origin + selected
@@ -1049,6 +1085,7 @@
     const cellW = Math.max(14, Math.min(40, Math.floor(W / hours.length)));
     const cellH = 28;
     svg.attr('width', cellW * hours.length).attr('height', cellH + 22);
+    const hatchR = addHatch(svg);
     const g = svg.append('g');
     const labelEvery = cellW < 16 ? 3 : cellW < 28 ? 2 : 1;
     hours.forEach((h, i) => {
@@ -1058,6 +1095,7 @@
       else {
         const b = binOf(k / n);
         g.append('rect').attr('class', 'r' + b).attr('x', x).attr('y', 0).attr('width', cellW - 2).attr('height', cellH - 2).attr('rx', 3);
+        if (isRough([n, k], DAYS_ALL)) g.append('rect').attr('class', 'hatch').attr('x', x).attr('y', 0).attr('width', cellW - 2).attr('height', cellH - 2).attr('rx', 3).attr('fill', hatchR);
       }
       if (i % labelEvery === 0) g.append('text').attr('x', x + (cellW - 2) / 2).attr('y', cellH + 16).attr('text-anchor', 'middle').text(hourShort(h));
     });
@@ -1408,6 +1446,7 @@
     const shardP = loadShard(state.a).catch(() => null);
     loadBasemap().catch(() => {});
     renderHeatLegend();
+    renderMapLegend();
     renderCausesLegend();
     setupHeatEvents();
     setupCausesEvents();

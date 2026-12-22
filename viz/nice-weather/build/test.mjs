@@ -13,7 +13,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox'] });
 
-async function open(vp, theme, hash = '') {
+async function open(vp, hash = '') {
   const page = await browser.newPage();
   await page.setViewport(vp);
   const errors = [], failed = [], external = [];
@@ -25,8 +25,7 @@ async function open(vp, theme, hash = '') {
     const u = r.url();
     if (!u.startsWith(`http://127.0.0.1:${port}/`) && !u.startsWith('https://fonts.googleapis.com/') && !u.startsWith('https://fonts.gstatic.com/') && !u.startsWith('data:')) external.push(u);
   });
-  // no theme switch any more: the page follows the system setting, so emulate it
-  await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: theme }]);
+  // the page is always dark (Glass design), so there is nothing to emulate
   await page.goto(BASE + hash, { waitUntil: 'networkidle0' });
   await page.waitForFunction(() => document.querySelectorAll('#map-svg circle').length > 500, { timeout: 15000 });
   await sleep(400);
@@ -38,14 +37,14 @@ async function noSideScroll(page) {
 }
 
 for (const [label, vp] of [['desktop', { width: 1440, height: 900 }], ['mobile', { width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }]]) {
-  for (const theme of ['light', 'dark']) {
-    const tag = `${label}-${theme}`;
-    const { page, errors, failed, external } = await open(vp, theme, '#m=5');
+  {
+    const tag = `${label}`;
+    const { page, errors, failed, external } = await open(vp, '#m=5');
     ok(`${tag}: no sideways scroll`, await noSideScroll(page));
     const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    ok(`${tag}: color scheme applied`, theme === 'dark' ? bg === 'rgb(12, 21, 23)' : bg === 'rgb(255, 255, 255)', bg);
+    ok(`${tag}: dark Glass ground`, bg === 'rgb(5, 5, 6)', bg);
     const fonts = await page.evaluate(() => [...new Set([...document.querySelectorAll('body *')].map(e => getComputedStyle(e).fontFamily.split(',')[0].trim()))]);
-    ok(`${tag}: one typeface (Schibsted Grotesk)`, fonts.every(f => /Schibsted Grotesk/.test(f)), fonts.join(' | '));
+    ok(`${tag}: one typeface (Hanken Grotesk)`, fonts.every(f => /Hanken Grotesk/.test(f)), fonts.join(' | '));
     const small = await page.evaluate(() => [...document.querySelectorAll('.nw *')].filter(e => e.childNodes.length && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && e.getClientRects().length && parseFloat(getComputedStyle(e).fontSize) < 13.9).map(e => e.className.baseVal ?? e.className).slice(0, 5));
     ok(`${tag}: no text under 14px`, small.length === 0, small.join(' | '));
     const caps = await page.evaluate(() => [...document.querySelectorAll('.nw *')].filter(e => getComputedStyle(e).textTransform === 'uppercase').length);
@@ -59,6 +58,10 @@ for (const [label, vp] of [['desktop', { width: 1440, height: 900 }], ['mobile',
     const name = await page.$eval('#d-name', e => e.textContent).catch(() => null);
     ok(`${tag}: list click opens city`, !!name, name || '');
     ok(`${tag}: no sideways scroll with detail`, await noSideScroll(page));
+    await page.click('#tbl-btn');
+    await sleep(300);
+    ok(`${tag}: no sideways scroll with the month table open`, await noSideScroll(page));
+    ok(`${tag}: month table is a labelled, focusable region`, await page.$eval('#tbl', e => e.getAttribute('role') === 'region' && e.tabIndex === 0 && !!e.getAttribute('aria-label')));
     const det = await page.$('#side');
     await det.screenshot({ path: `${shots}/${tag}-detail.png` });
     ok(`${tag}: no console errors`, errors.length === 0, errors.slice(0, 3).join(' | '));
@@ -68,9 +71,9 @@ for (const [label, vp] of [['desktop', { width: 1440, height: 900 }], ['mobile',
   }
 }
 
-// ── interactions (desktop, light) ──
+// ── interactions (desktop) ──
 {
-  const { page, errors } = await open({ width: 1440, height: 900 }, 'light', '#m=1');
+  const { page, errors } = await open({ width: 1440, height: 900 }, '#m=1');
   const pressed = () => page.$eval('#months [aria-pressed="true"]', b => +b.dataset.m);
   ok('starts on the hash month (Jan)', (await pressed()) === 0);
 
@@ -124,7 +127,7 @@ for (const [label, vp] of [['desktop', { width: 1440, height: 900 }], ['mobile',
   await page.click('.nw-strip [data-m="3"]');
   await sleep(300);
   ok('score strip sets the month', (await pressed()) === 3);
-  await page.screenshot({ path: `${process.argv[3]}/desktop-light-lisbon.png` });
+  await page.screenshot({ path: `${process.argv[3]}/desktop-lisbon.png` });
 
   // map click selects a city
   await page.click('#back');
@@ -169,7 +172,7 @@ for (const [label, vp] of [['desktop', { width: 1440, height: 900 }], ['mobile',
 
   // hash restore in a new page
   const hash = '#m=10&u=c&t=20_28&rd=6&dp=18&city=2643743';
-  const p2 = await open({ width: 1440, height: 900 }, 'light', hash);
+  const p2 = await open({ width: 1440, height: 900 }, hash);
   const st = await p2.page.evaluate(() => ({
     m: +document.querySelector('#months [aria-pressed="true"]').dataset.m,
     unit: document.querySelector('[data-unit][aria-pressed="true"]').dataset.unit,
@@ -184,9 +187,9 @@ for (const [label, vp] of [['desktop', { width: 1440, height: 900 }], ['mobile',
 
 // ── two travelers ──
 for (const [label, vp] of [['desktop', { width: 1440, height: 900 }], ['mobile', { width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }]]) {
-  for (const theme of ['light', 'dark']) {
-    const tag = `two-${label}-${theme}`;
-    const { page, errors } = await open(vp, theme, '#m=6');
+  {
+    const tag = `two-${label}`;
+    const { page, errors } = await open(vp, '#m=6');
     await page.click('[data-mode="2"]');
     await sleep(300);
     ok(`${tag}: two mode shows traveler tabs`, await page.$eval('#who', e => !e.hidden));
@@ -219,7 +222,7 @@ for (const [label, vp] of [['desktop', { width: 1440, height: 900 }], ['mobile',
     ok(`${tag}: no sideways scroll`, await noSideScroll(page));
     await (await page.$('#side')).screenshot({ path: `${shots}/${tag}-detail.png` });
     // the shared link restores both people
-    const p2 = await open(vp, theme, hash);
+    const p2 = await open(vp, hash);
     const st = await p2.page.evaluate(() => ({ two: document.querySelector('[data-mode="2"]').getAttribute('aria-pressed'), a: document.getElementById('name-a').value, b: document.getElementById('name-b').value, duo: !!document.querySelector('#list .nw-duo') }));
     ok(`${tag}: shared link restores two mode`, st.two === 'true' && st.a === 'Lei' && st.b === 'Bren' && st.duo, JSON.stringify(st));
     // back to just me
@@ -267,7 +270,7 @@ for (const [label, vp] of [['desktop', { width: 1440, height: 900 }], ['mobile',
     return { found, visible, land, misses };
   }, INLAND);
   for (const dpr of [1, 2]) {
-    const { page, errors } = await open({ width: 1512, height: 734, deviceScaleFactor: dpr }, 'light', '#m=8&u=f&t=65_80&rd=8&dp=60');
+    const { page, errors } = await open({ width: 1512, height: 734, deviceScaleFactor: dpr }, '#m=8&u=f&t=65_80&rd=8&dp=60');
     const view = async () => { await page.evaluate(() => window.scrollTo(0, document.getElementById('map-card').getBoundingClientRect().top + scrollY - 80)); await sleep(250); };
     const step = async (name, act, minVisible = 3) => {
       await view();
@@ -312,13 +315,13 @@ for (const [label, vp] of [['desktop', { width: 1440, height: 900 }], ['mobile',
 
 // ── mobile interactions ──
 {
-  const { page, errors } = await open({ width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, 'light', '#m=7');
+  const { page, errors } = await open({ width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, '#m=7');
   ok('mobile: prefs start closed', !(await page.$eval('#prefs', d => d.open)));
   await page.click('#prefs summary');
   await sleep(300);
   ok('mobile: prefs open on tap', await page.$eval('#prefs', d => d.open));
   ok('mobile: no sideways scroll, prefs open', await noSideScroll(page));
-  await page.screenshot({ path: `${process.argv[3]}/mobile-light-prefs.png`, fullPage: false });
+  await page.screenshot({ path: `${process.argv[3]}/mobile-prefs.png`, fullPage: false });
   await page.tap('#search');
   await page.type('#search', 'cape t');
   await sleep(200);

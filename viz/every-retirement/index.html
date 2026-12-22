@@ -11,23 +11,23 @@
   <meta property="og:title" content="Every retirement since 1871">
   <meta property="og:description" content="Pick a portfolio and a spending plan, then see how it would have done for everyone who retired in the U.S. from 1871 to today.">
   <meta property="og:url" content="https://panbrendan.github.io/viz/every-retirement/">
-  <meta property="og:image" content="https://panbrendan.github.io/viz/every-retirement/card.jpg?v=20261220g">
+  <meta property="og:image" content="https://panbrendan.github.io/viz/every-retirement/card.jpg?v=20261221b">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Lines for every U.S. retirement since 1871, colored by whether the money ran out">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Every retirement since 1871">
   <meta name="twitter:description" content="How long would your savings have lasted? Every start year in U.S. market history, adjusted for inflation.">
-  <meta name="twitter:image" content="https://panbrendan.github.io/viz/every-retirement/card.jpg?v=20261220g">
+  <meta name="twitter:image" content="https://panbrendan.github.io/viz/every-retirement/card.jpg?v=20261221b">
   <link rel="canonical" href="https://panbrendan.github.io/viz/every-retirement/">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff5fb7'/%3E%3Cstop offset='.5' stop-color='%23ffd36e'/%3E%3Cstop offset='1' stop-color='%237ef0ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='%23050506'/%3E%3Ccircle cx='16' cy='16' r='8' fill='url(%23g)'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300..700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../css/style.css?v=20261220g">
-  <link rel="stylesheet" href="../../css/glass-base.css?v=20261220g">
+  <link rel="stylesheet" href="../../css/glass-base.css?v=20261221a">
   <link rel="stylesheet" href="../../css/glass-viz.css?v=20261220g">
-  <link rel="stylesheet" href="style.css?v=20261220g">
+  <link rel="stylesheet" href="style.css?v=20261221b">
 </head>
 <body id="top">
 
@@ -48,9 +48,8 @@
 
   <main class="er" id="er">
     <header class="wrap page-head er-head">
-      <p class="eyebrow">U.S. market history, 1871 to 2026</p>
       <h1>Every retirement since 1871</h1>
-      <p id="lede">Each line is someone who retired in a different year with the same savings and the same plan. Red lines ran out of money. Change the plan to see how each one would have done.</p>
+      <p id="lede">Each line is someone who retired in a different year from 1871 to 2025, with the same savings and the same plan. Lines that ran out of money are red-orange; the key above the chart names each color. Change the plan to see how each one would have done.</p>
     </header>
 
     <section class="wrap er-app" aria-label="Retirement explorer">
@@ -169,6 +168,7 @@
           <svg id="paths-svg" aria-hidden="true"></svg>
           <div class="tooltip" id="paths-tip" hidden></div>
         </div>
+        <p class="chart-help" id="paths-cap" hidden></p>
         <p class="chart-help" id="paths-help">Hover or tap a line to see its story. With the chart focused, use the left and right arrow keys to step through start years.</p>
 
         <div class="stories">
@@ -245,12 +245,15 @@
           </div>
         </div>
         <ul class="legend legend-scale" id="heat-legend" aria-label="Heatmap colors"></ul>
-        <div class="chart" id="heat-chart" tabindex="0" role="group" aria-roledescription="heatmap" aria-label="Outcome for every start year and spending rate" aria-describedby="heat-help">
-          <canvas id="heat-canvas" aria-hidden="true"></canvas>
-          <svg id="heat-svg" aria-hidden="true"></svg>
-          <div class="tooltip" id="heat-tip" hidden></div>
+        <div class="heat-wrap" id="heat-wrap">
+          <svg class="heat-yaxis" id="heat-yaxis" aria-hidden="true"></svg>
+          <div class="chart" id="heat-chart" tabindex="0" role="group" aria-roledescription="heatmap" aria-label="Outcome for every start year and spending rate" aria-describedby="heat-help">
+            <canvas id="heat-canvas" aria-hidden="true"></canvas>
+            <svg id="heat-svg" aria-hidden="true"></svg>
+            <div class="tooltip" id="heat-tip" hidden></div>
+          </div>
         </div>
-        <p class="chart-help" id="heat-help">Hover or tap a cell for details; click one to try that year and rate. With the heatmap focused, the arrow keys move a cursor and Enter picks the cell.</p>
+        <p class="chart-help" id="heat-help">Hover a cell for details and click it to try that year and rate. On a touch screen, tap a cell for details and tap it again to use it. With the heatmap focused, the arrow keys move a cursor and Enter picks the cell.<span id="heat-scroll-hint" hidden> On a narrow screen the heatmap scrolls sideways: swipe it, or use the arrow keys.</span></p>
         <details class="table-view">
           <summary>Show the heatmap as a table</summary>
           <div class="table-scroll" tabindex="0" role="region" aria-label="Heatmap as a table">
@@ -351,6 +354,6 @@
 
   <script src="../../js/glass.js?v=20261220g"></script>
   <script src="engine.js?v=20261220g"></script>
-  <script src="app.js?v=20261220g"></script>
+  <script src="app.js?v=20261221b"></script>
 </body>
 </html>

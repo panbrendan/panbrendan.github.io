@@ -4,24 +4,24 @@
 <meta charset="UTF-8">
 <title>Share card (build tool)</title>
 <!-- Renders card.jpg (1200x630). Not linked from the site: build/card.mjs screenshots it. -->
-<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..700&display=swap" rel="stylesheet">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 1200px; height: 630px; overflow: hidden; }
-  body { background: #ffffff; color: #121212; font-family: 'Schibsted Grotesk', 'Helvetica Neue', Arial, sans-serif; position: relative; }
+  body { background: #050506; color: #f4f4f2; font-family: 'Hanken Grotesk', 'Helvetica Neue', Arial, sans-serif; position: relative; }
   .text { position: absolute; left: 64px; top: 64px; width: 400px; }
-  h1 { font-weight: 700; font-size: 58px; line-height: 1.02; letter-spacing: -.02em; padding-top: 20px; border-top: 2px solid #121212; }
-  p { font-size: 21px; line-height: 1.4; color: #3a3a3a; margin-top: 20px; }
-  ul { list-style: none; margin-top: 26px; display: grid; gap: 8px; font-size: 18px; color: #3a3a3a; }
+  h1 { font-weight: 700; font-size: 58px; line-height: 1.02; letter-spacing: -.02em; padding-top: 20px; border-top: 2px solid #f4f4f2; }
+  p { font-size: 21px; line-height: 1.4; color: #b4b4bb; margin-top: 20px; }
+  ul { list-style: none; margin-top: 26px; display: grid; gap: 8px; font-size: 18px; color: #b4b4bb; }
   li { display: flex; align-items: center; gap: 10px; }
   li span { width: 14px; height: 14px; border-radius: 50%; }
   .map { position: absolute; right: 32px; top: 168px; width: 680px; }
-  .land { fill: #e9ece9; stroke: #ffffff; stroke-width: .6px; }
-  .b0 { fill: #c5cac7; } .b1 { fill: #5cb0a2; } .b2 { fill: #2b9384; } .b3 { fill: #007467; } .b4 { fill: #00544b; }
-  circle { stroke: #ffffff; stroke-width: .8px; }
-  .month { position: absolute; right: 44px; top: 82px; font-size: 22px; color: #3a3a3a; }
-  .month b { color: #121212; }
-  .site { position: absolute; left: 64px; bottom: 44px; font-size: 17px; color: #696969; }
+  .land { fill: #17171c; stroke: #050506; stroke-width: .6px; }
+  .b0 { fill: #3b4c4f; } .b1 { fill: #297b6f; } .b2 { fill: #379c8d; } .b3 { fill: #53bcac; } .b4 { fill: #81dbcc; }
+  circle { stroke: #050506; stroke-width: .8px; }
+  .month { position: absolute; right: 44px; top: 82px; font-size: 22px; color: #b4b4bb; }
+  .month b { color: #f4f4f2; }
+  .site { position: absolute; left: 64px; bottom: 44px; font-size: 17px; color: #8b8b92; }
 </style>
 </head>
 <body>
@@ -29,16 +29,16 @@
     <h1>Nice Weather Finder</h1>
     <p>Where the weather suits you in the month you can travel. 1,341 cities, <span style="white-space:nowrap">1991&ndash;2020</span> normals.</p>
     <ul>
-      <li><span style="background:#00544b"></span>Ideal match</li>
-      <li><span style="background:#2b9384"></span>Good match</li>
-      <li><span style="background:#c5cac7"></span>Not your kind of weather</li>
+      <li><span style="background:#81dbcc"></span>Ideal match</li>
+      <li><span style="background:#379c8d"></span>Good match</li>
+      <li><span style="background:#3b4c4f"></span>Not your kind of weather</li>
     </ul>
   </div>
   <p class="month">Highs of 65&ndash;80&nbsp;&deg;F in <b>May</b></p>
   <svg class="map" id="map"></svg>
   <p class="site">panbrendan.github.io</p>
-<script src="../vendor/d3.min.js"></script>
-<script src="../vendor/topojson-client.min.js"></script>
+<script src="../../../vendor/d3.min.js"></script>
+<script src="../../../vendor/topojson-client.min.js"></script>
 <script>
 (async () => {
   const [d, w] = await Promise.all([fetch('../data/cities.json').then(r => r.json()), fetch('../data/world.json').then(r => r.json())]);

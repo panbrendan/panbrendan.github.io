@@ -26,10 +26,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300..700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../css/style.css?v=20261220g">
-  <link rel="stylesheet" href="../../css/glass-base.css?v=20261220g">
+  <link rel="stylesheet" href="../../css/glass-base.css?v=20261221a">
   <link rel="stylesheet" href="../../css/glass-viz.css?v=20261220g">
-  <link rel="stylesheet" href="style.css?v=20261220g">
-  <link rel="preload" href="data/index.json?v=20261220g" as="fetch" crossorigin>
+  <link rel="stylesheet" href="style.css?v=20261220i">
+  <link rel="preload" href="data/index.json?v=20261219f" as="fetch" crossorigin>
 </head>
 <body id="top">
 
@@ -187,6 +187,7 @@
           <div>
             <h2 class="card-title" id="routes-title">Nonstop destinations</h2>
             <p class="card-sub" id="routes-sub">Each dot is a nonstop destination, colored by the chance a flight there leaves 30+ minutes late or is canceled. Bigger dots have more flights.</p>
+            <ul class="legend legend-scale" id="map-legend" aria-label="Color key for the map"></ul>
           </div>
           <div class="route-pick">
             <label class="filter-label" for="dest-select">Flying to</label>
@@ -216,7 +217,7 @@
               <svg id="route-hours-svg" aria-hidden="true"></svg>
               <div class="tooltip" id="route-hours-tip" hidden></div>
             </div>
-            <p class="chart-help" id="route-hours-help">Same colors as the heatmap. Empty cells have fewer than 40 flights.</p>
+            <p class="chart-help" id="route-hours-help">Same colors as the heatmap. Empty cells have fewer than 40 flights; hatched cells have fewer flights, read as rough.</p>
           </div>
         </div>
         <details class="table-view">
@@ -289,8 +290,8 @@
       </div>
       <div class="wf-card checks">
         <h3>Checks against BTS&rsquo;s own figures</h3>
-        <p class="card-sub">This page&rsquo;s counts, made from the raw flight files, compared with the national and airport totals BTS publishes on its on-time summary page. The &ldquo;Flights landing at&rdquo; rows count flights that land at that airport, because BTS&rsquo;s airport table counts arrivals; everywhere else, this page counts the flights that leave an airport. Full list in <a class="text-link" href="build/CHECKS.md">build/CHECKS.md</a>.</p>
-        <div class="table-scroll">
+        <p class="card-sub">This page&rsquo;s counts, made from the raw flight files, compared with the national and airport totals BTS publishes on its on-time summary page. The &ldquo;Flights landing at&rdquo; rows count flights that land at that airport, because BTS&rsquo;s airport table counts arrivals; everywhere else, this page counts the flights that leave an airport. Read <a class="text-link" href="https://github.com/panbrendan/panbrendan.github.io/blob/main/viz/when-to-fly/build/CHECKS.md" target="_blank" rel="noopener noreferrer">the full list</a>.</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Checks against BTS">
           <table id="checks-table">
             <thead><tr><th scope="col">Check</th><th scope="col">BTS</th><th scope="col">This page</th></tr></thead>
             <tbody></tbody>
@@ -310,8 +311,8 @@
   </footer>
 
   <script src="../../js/glass.js?v=20261220g"></script>
-  <script src="vendor/d3.min.js?v=20261220g" defer></script>
-  <script src="vendor/topojson-client.min.js?v=20261220g" defer></script>
-  <script src="app.js?v=20261220g" defer></script>
+  <script src="../../vendor/d3.min.js?v=7.9.2" defer></script>
+  <script src="../../vendor/topojson-client.min.js?v=3" defer></script>
+  <script src="app.js?v=20261220j" defer></script>
 </body>
 </html>

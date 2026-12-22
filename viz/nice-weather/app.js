@@ -12,6 +12,7 @@
   const IAD = { id: 0, name: 'Washington Dulles (IAD)', short: 'Washington Dulles', lat: 38.9445, lon: -77.4558 };
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const narrow = matchMedia('(max-width: 640px)');
+  const oneColumn = matchMedia('(max-width: 900px)'); // the map and the city panel stack below this width
 
   const PRESETS = { cool: [55, 70], mild: [65, 80], warm: [75, 88], hot: [85, 95] };
   const DEFAULTS = { m: new Date().getMonth(), u: 'f', rm: 'days', dl: 0, reg: '', fl: 0, home: 0, city: null, two: false, ed: 0 };
@@ -25,6 +26,10 @@
   const RD_ANY = 21;
 
   const $ = id => document.getElementById(id);
+  // same ?v= tag as this script, so a cached data file never meets a newer app.js
+  const VER = (/[?&]v=([\w.-]+)/.exec(document.currentScript?.src || '') || [])[1] || '';
+  const vq = VER ? `?v=${VER}` : '';
+  const rainyDays = n => `${n} rainy day${n === 1 ? '' : 's'}`;
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   let DATA = null, CITIES = [], BY_ID = new Map(), WORLD = null;
@@ -153,6 +158,7 @@
   const initial = i => nameOf(i).slice(0, 1).toUpperCase() === nameOf(1 - i).slice(0, 1).toUpperCase() ? (i ? 'B' : 'A') : nameOf(i).slice(0, 1).toUpperCase();
 
   function whyText(parts) {
+    parts = parts.filter(p => Math.round(p.pts) > 0); // no "−0" penalties
     if (!parts.length) return 'Everything is inside your settings.';
     const u = deg();
     const v = x => { const d = state.u === 'f' ? x * 1.8 : x; return d < 9.95 ? (Math.round(d * 10) / 10) : Math.round(d); };
@@ -758,10 +764,10 @@
       <div class="t-score"><span class="nw-badge b${b}">${s}</span><small>${BIN_NAMES[b]} in ${MONTHS[state.m]}${r.B ? ' for both' : ''}</small></div>
       <div class="t-name">${esc(cityLabel(c))}</div>
       <div class="t-where">${esc(countryOf(c))}</div>
-      <div class="t-row">High ${tShow(c.h[state.m] / 10)}° · low ${tShow(c.l[state.m] / 10)}°${deg().slice(1)} · ${(c.w[state.m] / 10).toFixed(0)} rainy days</div>
+      <div class="t-row">High ${tShow(c.h[state.m] / 10)}° · low ${tShow(c.l[state.m] / 10)}°${deg().slice(1)} · ${rainyDays(Math.round(c.w[state.m] / 10))}</div>
       <div class="t-row">Dew point ${tShow(c.d[state.m] / 10)}° (${dewWord(c.d[state.m] / 10)}) · ✈ ${fmtFlight(c.km)}</div>
       ${r.B ? `<div class="t-row">${duo(r.A.s, r.B.s)}</div><div class="t-why">${esc(moods(r))}</div>`
-        : (parts.length ? `<div class="t-why">${esc(whyText(parts))}</div>` : '')}`;
+        : `<div class="t-why">${esc(whyText(parts))}</div>`}`;
     placeTip(x, y, 'right');
   }
 
@@ -810,11 +816,21 @@
     const max = (map.w < 600 ? 4 : 9) + (sel ? 1 : 0) + 1;
     const boxes = [], placed = [];
     const pad = 3;
-    const fits = b => b.x0 >= 2 && b.x1 <= map.w - 44 && b.y0 >= 2 && b.y1 <= map.h - 2 &&
-      !boxes.some(o => b.x0 < o.x1 + pad && b.x1 > o.x0 - pad && b.y0 < o.y1 + pad && b.y1 > o.y0 - pad);
-    // reserve the dots of top cities and the zoom buttons
-    boxes.push({ x0: map.w - 52, x1: map.w, y0: map.h - 120, y1: map.h });
+    const hit = (b, o) => b.x0 < o.x1 + pad && b.x1 > o.x0 - pad && b.y0 < o.y1 + pad && b.y1 > o.y0 - pad;
+    const edge = narrow.matches ? 4 : 44; // on phones the zoom buttons sit under the map
+    let own = null;
+    const fits = b => b.x0 >= 2 && b.x1 <= map.w - edge && b.y0 >= 2 && b.y1 <= map.h - 2 &&
+      !boxes.some(o => hit(b, o)) && !dotBoxes.some(o => o.c !== own && hit(b, o));
+    // reserve the zoom buttons (desktop) and the dots of the top cities, so a label never sits on a dot
+    if (!narrow.matches) boxes.push({ x0: map.w - 52, x1: map.w, y0: map.h - 120, y1: map.h });
+    const dotBoxes = [];
+    for (const i of top) {
+      const q = map.pts[i];
+      const dx = t.applyX(q[0]), dy = t.applyY(q[1]), rr = dotR(bins[i], 1) + 1;
+      if (dx >= 0 && dx <= map.w && dy >= 0 && dy <= map.h) dotBoxes.push({ c: CITIES[i], x0: dx - rr, x1: dx + rr, y0: dy - rr, y1: dy + rr });
+    }
     for (const w of want) {
+      own = w.c;
       if (placed.length >= max) break;
       const p = w.home ? map.proj([w.c.lon, w.c.lat]) : map.pts[w.c._idx];
       const x = t.applyX(p[0]), y = t.applyY(p[1]);
@@ -888,7 +904,7 @@
     for (let r = 0; r < Math.min(listShown, idx.length); r++) {
       const i = idx[r], c = CITIES[i];
       const m = state.m;
-      const rain = state.rm === 'days' ? `${Math.round(c.w[m] / 10)} rainy days` : `${fmtRain(c.pr[m])} rain`;
+      const rain = state.rm === 'days' ? rainyDays(Math.round(c.w[m] / 10)) : `${fmtRain(c.pr[m])} rain`;
       const two = state.two;
       const label = two
         ? `${cityLabel(c)}, ${countryOf(c)}: score for both ${scores[i]} (${nameOf(0)} ${scoresA[i]}, ${nameOf(1)} ${scoresB[i]})`
@@ -905,9 +921,10 @@
     }
     list.innerHTML = parts.length ? parts.join('') : '<li class="nw-empty-list">No cities match these filters. Try a wider flight time or another region.</li>';
     $('more').hidden = idx.length <= listShown;
-    const where = state.reg === '' ? 'worldwide' : DATA.regions[state.reg];
+    const where = state.reg === '' ? 'worldwide' : `in ${DATA.regions[state.reg]}`;
+    const n = idx.length;
     $('list-title').textContent = state.two ? `Best for both of you in ${MONTHS[state.m]}` : `Best matches in ${MONTHS[state.m]}`;
-    $('list-sub').textContent = `${idx.length.toLocaleString('en-US')} cities ${where}${state.fl ? `, under ${state.fl} h from ${homeName()}` : ''} · flight times from ${homeName()}`;
+    $('list-sub').textContent = `${n.toLocaleString('en-US')} ${n === 1 ? 'city' : 'cities'} ${where}${state.fl ? `, under ${state.fl} h flight from ${homeName()}` : ` · flight times from ${homeName()}`}`;
   }
 
   // ── city detail ───────────────────────────────────────
@@ -923,8 +940,8 @@
     if (opts.zoom) zoomToCity(c);
     if (opts.focus) $('detail').focus({ preventScroll: true });
     const top = $('side').getBoundingClientRect().top;
-    const navH = $('nav').offsetHeight;
-    if ((opts.scroll || narrow.matches) && (top < navH || top > innerHeight * 0.6)) {
+    const navH = document.querySelector('.top')?.offsetHeight || 76;
+    if ((opts.scroll || oneColumn.matches) && (top < navH || top > innerHeight * 0.6)) {
       $('side').scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
     }
   }
@@ -1003,7 +1020,7 @@
       <p class="nw-d-sec">${state.rm === 'days' ? 'Rainy days' : 'Rain'} <span>${state.rm === 'days' ? 'days with 1 mm or more' : (state.u === 'f' ? 'inches a month' : 'mm a month')}</span></p>
       <div class="nw-chart" id="chart-r"></div>
       <p class="nw-d-sec">${MONTHS[m]} <button type="button" id="tbl-btn" aria-expanded="${tableOpen}">${tableOpen ? 'Hide table' : 'All months as a table'}</button></p>
-      <div id="tbl" ${tableOpen ? '' : 'hidden'}></div>
+      <div id="tbl" class="nw-tbl" role="region" tabindex="0" aria-label="All months for ${esc(c.n)}, as a table. Scrolls sideways if it is wider than the panel." ${tableOpen ? '' : 'hidden'}></div>
       <dl class="nw-stats">${stats.map(([k, v, sub]) => `<div class="nw-stat"><dt>${k}</dt><dd>${v}<small>${esc(sub)}</small></dd></div>`).join('')}</dl>
       <p class="nw-why">${whyHtml}</p>
       <div class="nw-d-actions">
@@ -1027,10 +1044,10 @@
     const two = state.two;
     const rows = MONTHS.map((name, m) => {
       const t = two ? both(c, m) : null;
-      return `<tr class="${m === state.m ? 'is-sel' : ''}"><td>${MON[m]}</td><td>${tShow(c.h[m] / 10)}</td><td>${tShow(c.l[m] / 10)}</td><td>${(c.w[m] / 10).toFixed(1)}</td><td>${fmtRain(c.pr[m]).replace(/ (mm|in)$/, '')}</td><td>${tShow(c.d[m] / 10)}</td><td>${c.day[m].toFixed(1)}</td>${two ? `<td>${t.A.s}</td><td>${t.B.s}</td>` : ''}<td>${s[m]}</td></tr>`;
+      return `<tr class="${m === state.m ? 'is-sel' : ''}"><td>${MON[m]}</td>${two ? `<td>${t.A.s}</td><td>${t.B.s}</td>` : ''}<td><b>${s[m]}</b></td><td>${tShow(c.h[m] / 10)}</td><td>${tShow(c.l[m] / 10)}</td><td>${(c.w[m] / 10).toFixed(1)}</td><td>${fmtRain(c.pr[m]).replace(/ (mm|in)$/, '')}</td><td>${tShow(c.d[m] / 10)}</td><td>${c.day[m].toFixed(1)}</td></tr>`;
     }).join('');
     const extra = two ? `<th scope="col">${esc(initial(0))}</th><th scope="col">${esc(initial(1))}</th>` : '';
-    $('tbl').innerHTML = `<table class="nw-table"><caption class="nw-sr">Monthly climate for ${esc(c.n)}</caption><thead><tr><th scope="col">Month</th><th scope="col">High ${u}</th><th scope="col">Low</th><th scope="col">Rainy days</th><th scope="col">Rain ${state.u === 'f' ? 'in' : 'mm'}</th><th scope="col">Dew pt</th><th scope="col">Daylight h</th>${extra}<th scope="col">${two ? 'Both' : 'Score'}</th></tr></thead><tbody>${rows}</tbody></table>`;
+    $('tbl').innerHTML = `<table class="nw-table"><caption class="nw-sr">Monthly climate for ${esc(c.n)}</caption><thead><tr><th scope="col">Month</th>${extra}<th scope="col">${two ? 'Both' : 'Score'}</th><th scope="col">High ${u}</th><th scope="col">Low</th><th scope="col">Rainy days</th><th scope="col">Rain ${state.u === 'f' ? 'in' : 'mm'}</th><th scope="col">Dew pt</th><th scope="col">Daylight h</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
 
   function chartFrame(el, H) {
@@ -1095,21 +1112,58 @@
     const cx = m => f.x(m) + f.x.bandwidth() / 2;
     // comfort range(s): a light band between two dashed reference lines; where two bands overlap
     // the wash doubles, so the overlap reads as "comfortable for both"
-    const gap = (ms, v) => Math.min(...ms.map(i => Math.abs(y(hi[i]) - (y(v) - 8))));
+    const gap = (ms, v) => Math.min(...ms.flatMap(i => [hi[i], lo[i]].map(a => Math.abs(y(a) - (y(v) - 8)))));
     ranges.forEach(([r0, r1]) => {
       if (state.two) f.svg.append('rect').attr('class', 'comfort').attr('x', f.M.l).attr('width', f.W - f.M.r - f.M.l).attr('y', y(r1)).attr('height', Math.max(0, y(r0) - y(r1)));
       [r0, r1].forEach(v => f.svg.append('line').attr('class', 'ref').attr('x1', f.M.l).attr('x2', f.W - f.M.r).attr('y1', y(v)).attr('y2', y(v)));
     });
-    // labels after all lines, so no line crosses a label. Each goes to the end where the high
-    // line stays furthest away; if two labels would sit close together, the second takes the other end
-    let lastLeft = null, lastY = null;
+    // Range labels: try four spots (left/right, above/below the dashed line) and take the first
+    // where the label's whole width is clear of the high and low lines, the other dashed lines,
+    // the selected month's labels and the labels already placed. If none is clear, the name goes
+    // into the chart heading instead.
+    const sm = state.m;
+    const smAnchor = sm < 2 ? 'start' : sm > 9 ? 'end' : 'middle';
+    const smX = smAnchor === 'start' ? cx(sm) - 6 : smAnchor === 'end' ? cx(sm) + 6 : cx(sm);
+    const smW = 66;
+    const sx0 = smAnchor === 'start' ? smX : smAnchor === 'end' ? smX - smW : smX - smW / 2;
+    const taken = [
+      { x0: sx0, x1: sx0 + smW, y0: y(hi[sm]) - 24, y1: y(hi[sm]) - 4 },
+      { x0: sx0, x1: sx0 + smW, y0: y(lo[sm]) + 3, y1: y(lo[sm]) + 22 },
+      { x0: cx(sm) - 6, x1: cx(sm) + 6, y0: y(hi[sm]) - 6, y1: y(hi[sm]) + 6 },
+      { x0: cx(sm) - 6, x1: cx(sm) + 6, y0: y(lo[sm]) - 6, y1: y(lo[sm]) + 6 },
+    ];
+    const lineY = (arr, x) => { // the line's height at x (straight between month centres)
+      const t = (x - cx(0)) / (cx(1) - cx(0));
+      const k = Math.max(0, Math.min(10.999, t));
+      const a = Math.floor(k), u2 = k - a;
+      return y(arr[a] * (1 - u2) + arr[a + 1] * u2);
+    };
+    const clear = b => {
+      for (let x = b.x0; x <= b.x1; x += 3) {
+        for (const arr of [hi, lo]) { const yy = lineY(arr, x); if (yy >= b.y0 - 3 && yy <= b.y1 + 3) return false; }
+      }
+      if (ranges.some(([r0, r1]) => [r0, r1].some(v => y(v) > b.y0 + 1 && y(v) < b.y1 - 1))) return false;
+      return !taken.some(o => b.x0 < o.x1 + 3 && b.x1 > o.x0 - 3 && b.y0 < o.y1 + 2 && b.y1 > o.y0 - 2);
+    };
+    const dropped = [];
     ranges.forEach(([r0, r1], k) => {
-      let left = gap([0, 1, 2, 3], r1) > gap([8, 9, 10, 11], r1);
-      if (lastLeft !== null && left === lastLeft && Math.abs(y(r1) - lastY) < 16) left = !lastLeft;
-      lastLeft = left; lastY = y(r1);
       const name = state.two ? `${nameOf(k)} ${r0}–${r1}°` : `your range ${r0}–${r1}°`;
-      f.svg.append('text').attr('class', 'ref-l').attr('x', left ? f.M.l + 2 : f.W - f.M.r).attr('y', y(r1) - 4).attr('text-anchor', left ? 'start' : 'end').text(name);
+      const w = name.length * 7.4 + 6, yl = y(r1);
+      const preferLeft = gap([0, 1, 2, 3], r1) > gap([8, 9, 10, 11], r1);
+      const spots = [];
+      for (const up of [true, false]) for (const left of [preferLeft, !preferLeft]) {
+        const x0 = left ? f.M.l + 2 : f.W - f.M.r - w;
+        spots.push({ left, x0, b: { x0, x1: x0 + w, y0: up ? yl - 19 : yl + 3, y1: up ? yl - 2 : yl + 20 }, base: up ? yl - 4 : yl + 17 });
+      }
+      const spot = spots.find(sp => clear(sp.b));
+      if (!spot) { dropped.push(name); return; }
+      taken.push(spot.b);
+      f.svg.append('text').attr('class', 'ref-l').attr('x', spot.left ? f.M.l + 2 : f.W - f.M.r).attr('y', spot.base).attr('text-anchor', spot.left ? 'start' : 'end').text(name);
     });
+    if (dropped.length) {
+      const sp = el.previousElementSibling?.querySelector('span');
+      if (sp) sp.textContent += ` · dashed: ${dropped.join(', ')}`;
+    }
     const area = d3.area().x((d, m) => cx(m)).y0((d, m) => y(lo[m])).y1((d, m) => y(hi[m])).curve(d3.curveMonotoneX);
     f.svg.append('path').attr('class', 'band').attr('d', area(hi));
     const line = arr => d3.line().x((d, m) => cx(m)).y(d => y(d)).curve(d3.curveMonotoneX)(arr);
@@ -1198,8 +1252,8 @@
   async function boot() {
     try {
       const [d, w] = await Promise.all([
-        fetch('data/cities.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
-        fetch('data/world.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
+        fetch(`data/cities.json${vq}`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
+        fetch(`data/world.json${vq}`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
       ]);
       DATA = d; WORLD = w;
     } catch (e) {
@@ -1214,7 +1268,7 @@
 
     Object.assign(state, readHash());
     bInit = state.two || /(^|&)(t2|nb)=/.test(location.hash.slice(1));
-    if (narrow.matches) $('prefs').removeAttribute('open');
+    $('prefs').open = state.two; // collapsed at first: the summary line shows the settings, and the map starts higher
     computeDistances();
     buildMonths();
     bindControls();

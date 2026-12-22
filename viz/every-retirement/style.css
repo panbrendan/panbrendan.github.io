@@ -8,7 +8,7 @@
  *      light: PASS band, chroma, CVD (worst 9.4), normal-vision (16.3);
  *        contrast WARN for --er-low (2.79:1) -> relief: legend, tooltip, table view
  *      dark: PASS all (CVD 15.2, normal-vision 16.7, contrast >= 3:1)
- *  - heatmap arms (--ordinal): PASS both arms, both modes
+ *  - heatmap arms (--ordinal): PASS both arms, both modes; the neutral midpoint #4a4a52 is 2.32:1 on #050506
  *  - dividend lens lines (--ordinal): PASS both modes
  *  - dividend lens heatmap ramp (--ordinal): PASS both modes (light end 2.06:1 / 2.33:1)
  * The page is always dark (Glass, 2026-12-20); nothing sets data-theme.
@@ -25,6 +25,7 @@
   --er-r2: #c04730;
   --er-r1: #e08c71;
   --er-mid: #e6e8e6;
+  --er-lens0: #e6e8e6;
   --er-c1: #3ca8bc;
   --er-c2: #007e68;
   --er-c3: #015a50;
@@ -54,7 +55,8 @@
     --er-r3: #ee8361;
     --er-r2: #cd5630;
     --er-r1: #873b28;
-    --er-mid: #1b1b21;
+    --er-mid: #4a4a52;   /* neutral midpoint of the heatmap: 2.32:1 on #050506, hue-free */
+    --er-lens0: #3f3f47; /* lens heatmap 'none' end: 1.95:1, lightness gap to --er-h1 kept */
     --er-c1: #0e7a9b;
     --er-c2: #2eb2ab;
     --er-c3: #6dd2cb;
@@ -340,6 +342,14 @@
 .chart { position: relative; width: 100%; touch-action: pan-y; }
 .chart:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 #paths-chart { height: 400px; }
+.heat-wrap { position: relative; }
+.heat-yaxis { position: absolute; left: 0; top: 0; display: block; pointer-events: none; overflow: visible; }
+.heat-yaxis text { font-family: var(--font); font-size: 14px; fill: var(--muted); }
+#heat-chart { touch-action: pan-x pan-y; overflow-y: hidden; }
+#heat-chart:focus-visible { outline-offset: -2px; }
+.tooltip .tt-act { color: var(--ink); font-weight: 600; }
+#heat-chart.is-scroll { overflow-x: auto; scrollbar-width: thin; overscroll-behavior-x: contain; }
+#paths-cap { margin-top: 4px; }
 .chart-sm { height: 160px; }
 .chart canvas, .chart svg { position: absolute; left: 0; top: 0; display: block; }
 .chart svg { overflow: visible; }

@@ -14,7 +14,7 @@
     div: ['Years fully covered', 'Typical coverage', 'Longest selling stretch', 'Sold to fill the gap', 'Yield needed', 'Best start for dividends'],
   };
   const LENS_BINS = [
-    { v: '--er-mid', label: 'none', group: 'Years dividends paid it all' },
+    { v: '--er-lens0', label: 'none', group: 'Years dividends paid it all' },
     { v: '--er-h1', label: 'under 25%' },
     { v: '--er-h2', label: '25\u201350%' },
     { v: '--er-h3', label: '50\u201375%' },
@@ -68,12 +68,15 @@
   const S = Object.assign({}, DEFAULTS, { chg: [] });
   let CH = null;   // later changes as engine arrays (null when none apply)
   let anchor = 'rate';
-  let R = null, H = null;
+  let R = null, H = null, gridKey = '';
+  let dragging = false;       // a slider is being dragged: draw the paths coarsely
   let C = {};
   let hover = null;           // { run, m } on the paths chart
   let divHover = null;        // year index on the dividend chart
   let heatHover = null;       // { col, row }
   let heatCursor = null;      // keyboard cursor { col, row }
+  let heatSticky = null;      // touch: the cell picked by the first tap { col, row }
+  let heatPtr = 'mouse';      // pointer type of the last press on the heatmap
   let hashArmed = false;
   let frame = 0;
   let computeId = 0, themeId = 0, canvasKey = '';
@@ -357,7 +360,10 @@
   function compute() {
     const p = params();
     R = E.simulateAll(D, p);
-    H = E.grid(D, p, RATES);
+    // the heatmap grid does not depend on the rate; skip it when only rate, portfolio size
+    // (without later changes) or the picked year changed
+    const gk = [p.stocks, p.years, p.fee, p.rule, CH ? [S.p, CH.count, CH.inc, CH.spd, CH.lumpInc, CH.lumpSpd].map(a => typeof a === 'number' ? a : Array.prototype.join.call(a, ',')).join('|') : ''].join('/');
+    if (!H || gk !== gridKey) { H = E.grid(D, p, RATES); gridKey = gk; }
     computeId++;
     if (S.y && !R.runs.some(r => r.year === S.y)) S.y = null;
     if (hover) {
@@ -366,6 +372,7 @@
     }
     if (heatHover && heatHover.col >= H.years.length) heatHover = null;
     if (heatCursor && heatCursor.col >= H.years.length) heatCursor = null;
+    if (heatSticky && heatSticky.col >= H.years.length) heatSticky = null;
   }
   const selRun = () => (S.y && R ? R.runs.find(r => r.year === S.y) : null) || null;
   const storyFor = y => STORIES.find(s => s.year === y) || null;
@@ -468,9 +475,9 @@
 
   function renderKpis() {
     ['k-success', 'k-swr', 'k-worst', 'k-low', 'k-median', 'k-div'].forEach((id, i) => { $(id + '-label').textContent = KPI_LABELS[S.lens][i]; });
-    $('lede').textContent = 'Each line is someone who retired in a different year with the same savings and the same plan. ' + (isLens()
+    $('lede').textContent = 'Each line is someone who retired in a different year from ' + D.firstYear + ' to ' + D.lastStartYear + ', with the same savings and the same plan. ' + (isLens()
       ? 'In the dividend lens, each line shows how much of that year\u2019s spending the stock dividends alone paid.'
-      : 'Red lines ran out of money. Change the plan to see how each one would have done.');
+      : 'Lines that ran out of money are red-orange; the key above the chart names each color. Change the plan to see how each one would have done.');
     $('paths-legend').hidden = isLens();
     $('lens-legend').hidden = !isLens();
     if (isLens()) return renderKpisLens();
@@ -480,8 +487,12 @@
     const share = s.failed === 0 ? 1 : Math.min(0.99, (s.count - s.failed) / s.count);
     set('k-success', Math.round(share * 100) + '%', (s.count - s.failed) + ' of ' + s.count + ' lasted ' + L + ' years' +
       (S.rule === 'percent' ? ' (this rule can\u2019t run out)' : ''));
-    set('k-swr', rateTxt(s.swr * 100), usd(s.swr * P) + ' a year, raised with inflation, lasted in every finished start year (' + s.firstCounted + '\u2013' + s.lastCounted + ')' +
-      (CH ? ', with your later changes' : '') + '. ' + s.swrYear + ' set the limit.');
+    if (S.rule === 'constant') {
+      set('k-swr', rateTxt(s.swr * 100), usd(s.swr * P) + ' a year, raised with inflation, lasted in every finished start year (' + s.firstCounted + '\u2013' + s.lastCounted + ')' +
+        (CH ? ', with your later changes' : '') + '. ' + s.swrYear + ' set the limit.');
+    } else {
+      set('k-swr', '\u2013', 'This rule adjusts spending instead, so there is no fixed safe rate. Pick \u201csame real amount\u201d to see it.');
+    }
     if (S.rule === 'constant') {
       const w = s.worst;
       set('k-worst', String(w.year), w.outcome === 'out' ? 'Ran out after ' + yrs(w.lasted) + '.' : 'Lowest ending balance: ' + usd(w.end * P) + '.');
@@ -492,7 +503,9 @@
     }
     if (s.failed > 0) {
       const ls = s.lowestSurvivor;
-      set('k-low', '$0', s.failed + ' ran out.' + (ls ? ' The closest survivor (' + ls.year + ') fell to ' + usd(ls.min * P) + '.' : ''));
+      $('k-low-label').textContent = 'Lowest balance among survivors';
+      if (ls) set('k-low', usd(ls.min * P), s.failed + ' ran out, falling to $0. Closest survivor: ' + ls.year + ' start, in ' + calYear(ls, ls.minAt) + '.');
+      else { $('k-low-label').textContent = 'Lowest balance'; set('k-low', '$0', 'Every finished start year ran out.'); }
     } else {
       const lo = s.lowest;
       set('k-low', usd(lo.min * P), lo.year + ' start, in ' + calYear(lo, lo.minAt) + ' (' + pct(1 - lo.min) + ' below the start).');
@@ -577,8 +590,10 @@
     return ctx;
   }
 
+  let pathPeaks = [];
   function pathsYMax() {
-    const maxes = R.runs.map(r => { let m = 0; for (let i = 0; i < r.len; i++) if (r.path[i] > m) m = r.path[i]; return m; }).sort((a, b) => a - b);
+    pathPeaks = R.runs.map(r => { let m = 0; for (let i = 0; i < r.len; i++) if (r.path[i] > m) m = r.path[i]; return m; });
+    const maxes = pathPeaks.slice().sort((a, b) => a - b);
     const q = maxes[Math.floor(0.95 * (maxes.length - 1))] * 1.04;
     const steps = [1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100, 150, 200];
     return steps.find(s => s >= q) || q;
@@ -598,7 +613,7 @@
   }
 
   function drawPathsCanvas(G) {
-    const key = [computeId, themeId, S.y, G.w, G.h, G.ymax, S.p].join('|');
+    const key = [computeId, themeId, S.y, G.w, G.h, G.ymax, S.p, dragging ? 'c' : 'f'].join('|');
     if (key === canvasKey) return;
     canvasKey = key;
     const ctx = sizeCanvas(pathsCanvas, G.w, G.h);
@@ -608,7 +623,7 @@
     ctx.rect(G.m.l - 1, G.m.t - 4, G.iw + 3, G.ih + 6);
     ctx.clip();
     const dim = !!selRun();
-    const step = G.iw / (G.L * 12) < 0.6 ? 2 : 1;
+    const step = dragging ? 4 : G.iw / (G.L * 12) < 0.6 ? 2 : 1;
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     for (const k of ['open', 'low', 'up', 'out']) {
       ctx.strokeStyle = C[k];
@@ -677,6 +692,9 @@
     pathsSvg.textContent = '';
     const g = el('g', {}, pathsSvg);
     drawPathsAxes(G, g);
+    const cut = pathPeaks.filter(v => v > G.ymax).length, cap = $('paths-cap');
+    cap.hidden = !cut;
+    if (cut) cap.textContent = cut + (cut === 1 ? ' line goes' : ' lines go') + ' above ' + usd(G.ymax * S.p) + ' and ' + (cut === 1 ? 'is' : 'are') + ' cut off.';
 
     const clipId = 'er-clip-paths';
     const defs = el('defs', {}, pathsSvg);
@@ -692,6 +710,12 @@
       const ex = G.x(n), ey = G.y(run.path[n]);
       dot(marks, ex, ey, C.ink, 4);
       const st = storyFor(run.year);
+      // label boxes already used; the end label has priority, so an event label that would sit on one is dropped
+      const endLabel = run.year + (run.outcome === 'out' ? ' \u00b7 ran out ' + calYear(run, run.ranOut) : '');
+      const endRight = ex < G.m.l + G.iw - 90;
+      const boxOf = (x, y, text, right) => { const w = text.length * 7.4; return { x0: right ? x : x - w, x1: right ? x + w : x, y0: y - 14, y1: y + 4 }; };
+      const taken = [boxOf(ex + (endRight ? 9 : -9), ey - 9, endLabel, endRight)];
+      const hit = b => taken.some(t => b.x0 < t.x1 + 6 && b.x1 > t.x0 - 6 && b.y0 < t.y1 + 4 && b.y1 > t.y0 - 4);
       if (st) {
         for (const [ym, label] of st.events) {
           const m = monthIndex(ym) - run.start;
@@ -699,6 +723,9 @@
           const px = G.x(m), py = G.y(run.path[m]);
           dot(marks, px, py, C.ink, 3);
           const right = px < G.m.l + G.iw * 0.75;
+          const bx = boxOf(px + (right ? 8 : -8), py - 8, label, right);
+          if (hit(bx)) continue;
+          taken.push(bx);
           svgText(marks, px + (right ? 8 : -8), py - 8, label, { 'text-anchor': right ? 'start' : 'end', class: 't-label halo' });
         }
       }
@@ -707,9 +734,7 @@
       if (peak > G.ymax * 1.03) {
         svgText(marks, G.x(peakAt), G.m.t + 10, '\u2191 peaks at ' + usd(peak * S.p), { 'text-anchor': G.x(peakAt) > G.m.l + G.iw * 0.7 ? 'end' : 'middle', class: 't-ink halo' });
       }
-      const label = run.year + (run.outcome === 'out' ? ' \u00b7 ran out ' + calYear(run, run.ranOut) : '');
-      const right = ex < G.m.l + G.iw - 90;
-      svgText(marks, ex + (right ? 9 : -9), ey - 9, label, { 'text-anchor': right ? 'start' : 'end', class: 't-ink halo' });
+      svgText(marks, ex + (endRight ? 9 : -9), ey - 9, endLabel, { 'text-anchor': endRight ? 'start' : 'end', class: 't-ink halo' });
     }
 
     const tip = $('paths-tip');
@@ -719,7 +744,7 @@
       el('line', { x1: xx, x2: xx, y1: G.m.t, y2: G.m.t + G.ih, stroke: C.axis, 'stroke-width': 1, 'shape-rendering': 'crispEdges' }, g);
       if (hr !== run) drawRun(G, lines, hr, { w: 2, color: C[hr.outcome] });
       dot(marks, xx, yy, C[hr.outcome], 4);
-      const alive = R.runs.filter(r => r.len - 1 >= m).map(r => r.path[m]);
+      const alive = R.runs.filter(r => r.counted).map(r => r.path[m]);
       const med = E.median(alive);
       tip.textContent = '';
       const head = document.createElement('div'); head.className = 'tt-head';
@@ -730,7 +755,7 @@
       row1.append(k1, v1);
       const row2 = document.createElement('div'); row2.className = 'tt-row';
       const k2 = document.createElement('span'); k2.className = 'key key-line'; k2.style.setProperty('--k', C.muted);
-      const v2 = document.createElement('span'); v2.textContent = 'Median of ' + alive.length + ' start years: ' + usd(med * S.p);
+      const v2 = document.createElement('span'); v2.textContent = 'Median of the ' + alive.length + ' finished start years: ' + usd(med * S.p);
       row2.append(k2, v2);
       const note = document.createElement('div'); note.className = 'tt-note';
       note.textContent = hr.outcome === 'out' ? 'Ran out in ' + calYear(hr, hr.ranOut) + ' (after ' + yrs(hr.lasted) + ')'
@@ -745,10 +770,10 @@
 
   function placeTip(tip, box, x, y) {
     tip.hidden = false;
-    const bw = box.clientWidth, tw = tip.offsetWidth, th = tip.offsetHeight;
+    const sl = box.scrollLeft || 0, bw = box.clientWidth, tw = tip.offsetWidth, th = tip.offsetHeight;
     let left = x + 14;
-    if (left + tw > bw) left = x - 14 - tw;
-    left = clamp(left, 0, Math.max(0, bw - tw));
+    if (left + tw > sl + bw) left = x - 14 - tw;
+    left = clamp(left, sl, sl + Math.max(0, bw - tw));
     let top = y - th - 12;
     if (top < 0) top = y + 14;
     tip.style.left = left + 'px';
@@ -1046,7 +1071,7 @@
       el('line', { x1: xx, x2: xx, y1: G.m.t, y2: G.m.t + G.ih, stroke: C.axis, 'shape-rendering': 'crispEdges' }, g);
       if (hr !== run) line(hr, C[lensClass(hr)], 2);
       dot(marks, xx, yy, C[lensClass(hr)], 4);
-      const alive = R.runs.filter(r => r.years > k && !r.noWd[k]).map(r => r.div[k]);
+      const alive = R.runs.filter(r => r.counted && r.years > k && !r.noWd[k]).map(r => r.div[k]);
       const net = hr.net[k] * S.p, divs = hr.divAmt[k] * S.p;
       tip.textContent = '';
       const head = document.createElement('div'); head.className = 'tt-head';
@@ -1061,7 +1086,7 @@
         : 'Dividends ' + usd(divs) + ' of a ' + usd(net) + ' withdrawal; sold ' + usd(net - divs);
       const r3 = document.createElement('div'); r3.className = 'tt-row';
       const k3 = document.createElement('span'); k3.className = 'key key-line'; k3.style.setProperty('--k', C.muted);
-      const v3 = document.createElement('span'); v3.textContent = 'Median of ' + alive.length + ' start years: ' + capTxt(E.median(alive));
+      const v3 = document.createElement('span'); v3.textContent = 'Median of the ' + alive.length + ' finished start years: ' + capTxt(E.median(alive));
       r3.append(k3, v3);
       tip.append(head, r1, r2, r3);
       placeTip(tip, pathsBox, xx, yy);
@@ -1221,7 +1246,7 @@
     const step = 0.5;
     for (let v = 0; v <= ymax + 1e-9; v += step) {
       el('line', { x1: m.l, x2: m.l + iw, y1: y(v), y2: y(v), stroke: v === 0 ? C.axis : C.grid, 'shape-rendering': 'crispEdges' }, g);
-      svgText(g, m.l - 8, y(v) + 4, pct(v), { 'text-anchor': 'end' });
+      svgText(g, m.l - 8, y(v) + 4, v >= COV_CAP - 1e-9 ? capTxt(COV_CAP) : pct(v), { 'text-anchor': 'end' });
     }
     const xs = L <= 20 ? 5 : (narrow && L > 30 ? 10 : 5);
     for (let t = 0; t <= L; t += xs) svgText(g, m.l + t / L * iw, h - 6, String(t), { 'text-anchor': 'middle' });
@@ -1322,28 +1347,38 @@
 
   /* ── Heatmap ────────────────────────────────────────── */
 
-  const heatCanvas = $('heat-canvas'), heatSvg = $('heat-svg'), heatBox = $('heat-chart');
+  const heatCanvas = $('heat-canvas'), heatSvg = $('heat-svg'), heatBox = $('heat-chart'), heatWrap = $('heat-wrap'), heatAxis = $('heat-yaxis');
+  const HEAT_PAD = 3, HEAT_MIN_CW = 5;   // content inset; the narrowest column that is easy to tap
 
   function binOf(v, L) {
     if (v < 0) { const short = -v * L; return short >= 10 ? 0 : short >= 5 ? 1 : 2; }
     return v < 0.25 ? 3 : v < 1 ? 4 : v < 2 ? 5 : 6;
   }
 
+  // The rate labels sit in their own strip (heat-yaxis). The cells sit in heatBox, which starts
+  // just right of it. When the columns would be thinner than HEAT_MIN_CW, heatBox scrolls sideways.
   function heatGeom() {
-    const w = heatBox.clientWidth;
-    const narrow = w < 560;
+    const ww = heatWrap.clientWidth;
+    const narrow = ww < 560;
     const m = { l: narrow ? 40 : 50, r: narrow ? 6 : 10, t: 26, b: 30 };
     const rows = RATES.length, cols = H.years.length;
     const rh = narrow ? 8 : 11;
-    const iw = w - m.l - m.r, ih = rows * rh;
-    return { w, h: m.t + ih + m.b, m, iw, ih, rows, cols, rh, cw: iw / cols, narrow };
+    const vis = ww - (m.l - HEAT_PAD);                      // width of the scrolling box
+    const natural = (vis - HEAT_PAD - m.r) / cols;
+    const scroll = natural < HEAT_MIN_CW, cw = scroll ? HEAT_MIN_CW : natural;
+    const iw = cw * cols, ih = rows * rh;
+    return { w: HEAT_PAD + iw + m.r, vis, h: m.t + ih + m.b, m, iw, ih, rows, cols, rh, cw, narrow, scroll, x0: HEAT_PAD };
   }
   const rowY = (G, ri) => G.m.t + (G.rows - 1 - ri) * G.rh;    // ri 0 = 2% at the bottom
 
   function renderHeat() {
     if (!H) return;
     const G = heatGeom();
-    heatBox.style.height = G.h + 'px';
+    heatBox.style.height = G.h + (G.scroll ? 12 : 0) + 'px';
+    heatBox.style.marginLeft = (G.m.l - G.x0) + 'px';
+    heatBox.style.width = 'calc(100% - ' + (G.m.l - G.x0) + 'px)';
+    heatBox.classList.toggle('is-scroll', G.scroll);
+    $('heat-scroll-hint').hidden = !G.scroll;
     const ctx = sizeCanvas(heatCanvas, G.w, G.h);
     ctx.clearRect(0, 0, G.w, G.h);
     const gapX = G.cw >= 5 ? 1 : 0, gapY = 1;
@@ -1352,7 +1387,7 @@
       const yy = rowY(G, ri);
       for (let ci = 0; ci < n; ci++) {
         ctx.fillStyle = lens ? C.lensHeat[lensBin(H.cover[ri * n + ci])] : C.heat[binOf(H.vals[ri * n + ci], L)];
-        const x0 = G.m.l + ci * G.cw;
+        const x0 = G.x0 + ci * G.cw;
         ctx.fillRect(x0, yy, G.cw - gapX + (gapX ? 0 : 0.5), G.rh - gapY);
       }
     }
@@ -1360,13 +1395,18 @@
     heatSvg.setAttribute('viewBox', '0 0 ' + G.w + ' ' + G.h);
     heatSvg.textContent = '';
     const g = el('g', {}, heatSvg);
+    // rate labels and your-rate marker: the fixed strip on the left
+    heatAxis.setAttribute('width', G.m.l); heatAxis.setAttribute('height', G.h);
+    heatAxis.setAttribute('viewBox', '0 0 ' + G.m.l + ' ' + G.h);
+    heatAxis.textContent = '';
+    const ga = el('g', {}, heatAxis);
     for (let ri = 0; ri < G.rows; ri += 4) {
-      svgText(g, G.m.l - 7, rowY(G, ri) + G.rh / 2 + 3.5, rateTxt(RATES[ri] * 100), { 'text-anchor': 'end' });
+      svgText(ga, G.m.l - 7, rowY(G, ri) + G.rh / 2 + 3.5, rateTxt(RATES[ri] * 100), { 'text-anchor': 'end' });
     }
-    const tickEvery = G.narrow ? 25 : 10;
+    const tickEvery = G.scroll ? 10 : G.narrow ? 25 : 10;
     const first = H.years[0], last = H.years[n - 1];
     for (let y = Math.ceil(first / tickEvery) * tickEvery; y <= last; y += tickEvery) {
-      const xx = G.m.l + (y - first + 0.5) * G.cw;
+      const xx = G.x0 + (y - first + 0.5) * G.cw;
       el('line', { x1: xx, x2: xx, y1: G.m.t + G.ih, y2: G.m.t + G.ih + 4, stroke: C.axis, 'shape-rendering': 'crispEdges' }, g);
       svgText(g, xx, G.m.t + G.ih + 16, String(y), { 'text-anchor': 'middle' });
     }
@@ -1375,22 +1415,22 @@
     if (rr >= RATES[0] - 0.00125 && rr <= RATES[RATES.length - 1] + 0.00125) {
       const fi = (rr - RATES[0]) / 0.0025;
       const yy = G.m.t + (G.rows - 1 - fi) * G.rh + G.rh / 2 - 0.5;
-      el('line', { x1: G.m.l, x2: G.m.l + G.iw, y1: yy, y2: yy, stroke: C.ink, 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }, g);
-      el('path', { d: 'M' + (G.m.l - 2) + ' ' + yy + 'l-6 -4.5v9z', fill: C.ink }, g);
+      el('line', { x1: 0, x2: G.w, y1: yy, y2: yy, stroke: C.ink, 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }, g);
+      el('path', { d: 'M' + (G.m.l - 2) + ' ' + yy + 'l-6 -4.5v9z', fill: C.ink }, ga);
     }
     const run = selRun();
     if (run && run.counted) {
       const ci = run.year - first;
       if (ci >= 0 && ci < n) {
-        const xx = G.m.l + ci * G.cw;
+        const xx = G.x0 + ci * G.cw;
         el('rect', { x: xx - 1, y: G.m.t - 1, width: G.cw + 1, height: G.ih + 1, fill: 'none', stroke: C.ink, 'stroke-width': 1.5 }, g);
-        svgText(g, clamp(xx + G.cw / 2, G.m.l + 14, G.m.l + G.iw - 14), G.m.t - 7, String(run.year), { 'text-anchor': 'middle', class: 't-ink' });
+        svgText(g, clamp(xx + G.cw / 2, G.x0 + 14, G.x0 + G.iw - 14), G.m.t - 7, String(run.year), { 'text-anchor': 'middle', class: 't-ink' });
       }
     }
-    const cell = heatHover || heatCursor;
+    const cell = heatHover || heatSticky || heatCursor;
     const tip = $('heat-tip');
     if (cell) {
-      const xx = G.m.l + cell.col * G.cw, yy = rowY(G, cell.row);
+      const xx = G.x0 + cell.col * G.cw, yy = rowY(G, cell.row);
       el('rect', { x: xx - 1.5, y: yy - 1.5, width: Math.max(G.cw, 3) + 2, height: G.rh + 2, fill: 'none', stroke: C.ink, 'stroke-width': 2, rx: 2 }, g);
       const v = H.vals[cell.row * n + cell.col], cv = H.cover[cell.row * n + cell.col];
       const year = H.years[cell.col], rate = RATES[cell.row];
@@ -1419,6 +1459,10 @@
       }
       r1.append(k1, v1);
       tip.append(head, r1, r2);
+      if (heatSticky && cell === heatSticky) {
+        const r3 = document.createElement('div'); r3.className = 'tt-note tt-act'; r3.textContent = 'Tap this cell again to use this year and rate.';
+        tip.append(r3);
+      }
       placeTip(tip, heatBox, xx + G.cw / 2, yy);
     } else tip.hidden = true;
     renderHeat.geom = G;
@@ -1435,13 +1479,14 @@
   function heatCellAt(e) {
     const G = renderHeat.geom; if (!G) return null;
     const [x, y] = localPoint(e, heatBox);
-    const col = Math.floor((x - G.m.l) / G.cw);
+    const col = Math.floor((x + heatBox.scrollLeft - G.x0) / G.cw);
     const rowFromTop = Math.floor((y - G.m.t) / G.rh);
     if (col < 0 || col >= G.cols || rowFromTop < 0 || rowFromTop >= G.rows) return null;
     return { col, row: G.rows - 1 - rowFromTop };
   }
 
   function applyCell(cell) {
+    heatSticky = null;
     S.y = H.years[cell.col];
     S.r = RATES[cell.row] * 100;
     anchor = 'rate';
@@ -1453,7 +1498,16 @@
   function bindHeat() {
     heatBox.addEventListener('pointermove', e => { heatHover = heatCellAt(e); schedule('heat'); });
     heatBox.addEventListener('pointerleave', () => { heatHover = null; schedule('heat'); });
-    heatBox.addEventListener('click', e => { const c = heatCellAt(e); if (c) applyCell(c); });
+    heatBox.addEventListener('pointerdown', e => { heatPtr = e.pointerType || 'mouse'; });
+    heatBox.addEventListener('click', e => {
+      const c = heatCellAt(e); if (!c) return;
+      if (heatPtr !== 'touch') { heatSticky = null; applyCell(c); return; }
+      // touch: the first tap shows the details, a second tap on the same cell applies it
+      if (heatSticky && heatSticky.col === c.col && heatSticky.row === c.row) { heatSticky = null; heatHover = null; applyCell(c); return; }
+      heatSticky = c; heatHover = null; schedule('heat');
+      $('announce').textContent = H.years[c.col] + ', ' + rateTxt(RATES[c.row] * 100) + ': ' + (isLens() ? 'details shown' : H.vals[c.row * H.years.length + c.col] < 0 ? 'ran out in year ' + Math.ceil((1 + H.vals[c.row * H.years.length + c.col]) * S.n) : usd(H.vals[c.row * H.years.length + c.col] * S.p) + ' left after ' + S.n + ' years') + '. Tap again to use this plan.';
+    });
+    document.addEventListener('pointerdown', e => { if (heatSticky && !heatBox.contains(e.target)) { heatSticky = null; schedule('heat'); } });
     heatBox.addEventListener('keydown', e => {
       const G = renderHeat.geom; if (!G) return;
       if (!heatCursor) {
@@ -1470,6 +1524,11 @@
       else if (e.key === 'Escape') { heatCursor = null; schedule('heat'); return; }
       else return;
       e.preventDefault();
+      if (G.scroll) {   // keep the cursor column inside the visible part of the scrolling box
+        const left = G.x0 + c.col * G.cw, right = left + G.cw, sl = heatBox.scrollLeft, vw = heatBox.clientWidth;
+        if (left - 4 < sl) heatBox.scrollLeft = Math.max(0, left - 4);
+        else if (right + 4 > sl + vw) heatBox.scrollLeft = right + 4 - vw;
+      }
       schedule('heat');
       const v = H.vals[c.row * G.cols + c.col], cv = H.cover[c.row * G.cols + c.col];
       $('announce').textContent = H.years[c.col] + ', ' + rateTxt(RATES[c.row] * 100) + ': ' + (isLens()
@@ -1619,6 +1678,23 @@
   /* ── Wiring ─────────────────────────────────────────── */
 
   function bindInputs() {
+    // while a slider is held, draw the paths coarsely; draw them in full when it is let go
+    const endDrag = () => { if (dragging) { dragging = false; schedule('paths'); } };
+    // arrow keys (and their repeats) count as a drag too; the full draw comes 150 ms after the last key
+    let keyTimer = 0;
+    [inputs.rate, inputs.n, inputs.s, inputs.f].forEach(r => {
+      r.addEventListener('pointerdown', () => { dragging = true; });
+      r.addEventListener('keydown', e => {
+        if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.key)) return;
+        dragging = true;
+        clearTimeout(keyTimer);
+        keyTimer = setTimeout(() => { keyTimer = 0; endDrag(); }, 150);
+      });
+      r.addEventListener('change', () => { if (!keyTimer) endDrag(); });
+      r.addEventListener('pointercancel', endDrag);
+      r.addEventListener('blur', endDrag);
+    });
+    window.addEventListener('pointerup', endDrag);
     inputs.p.addEventListener('input', () => {
       const v = parseMoney(inputs.p.value);
       if (!(v >= LIMITS.p[0] && v <= LIMITS.p[1])) return;
@@ -1720,10 +1796,10 @@
   function watchSize() {
     let last = [0, 0];
     const ro = new ResizeObserver(() => {
-      const now = [pathsBox.clientWidth, heatBox.clientWidth];
+      const now = [pathsBox.clientWidth, heatWrap.clientWidth];
       if (now[0] !== last[0] || now[1] !== last[1]) { last = now; schedule(); }
     });
-    ro.observe(pathsBox); ro.observe(heatBox);
+    ro.observe(pathsBox); ro.observe(heatWrap);
   }
 
   function init(data) {

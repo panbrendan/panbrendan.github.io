@@ -262,7 +262,7 @@
 .legend li { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .key { display: inline-block; flex: none; }
 .key-cell { width: 14px; height: 12px; border-radius: 2px; background: var(--k); }
-.key-empty { width: 14px; height: 12px; border-radius: 2px; border: 1px dashed var(--wf-empty); }
+.key-empty { width: 4px; height: 4px; margin: 0 5px; border-radius: 50%; background: var(--wf-empty); }
 .key-line { width: 14px; height: 3px; border-radius: 1px; background: var(--k); }
 
 .legend-scale { gap: 8px 0; align-items: center; }
@@ -427,3 +427,9 @@ html:has(.wf) { scroll-padding-top: calc(var(--nav-h) + 96px); }
 @media (forced-colors: active) {
   .chart svg rect[class^="r"], .chart svg circle.dest { forced-color-adjust: none; }
 }
+
+/* Fewer flights: hatched, fill kept (WF-2, WF-7, R2-1) */
+.chart svg .hatch { pointer-events: none; }
+.key-faded { width: 14px; height: 12px; border-radius: 2px; background: var(--r3) repeating-linear-gradient(135deg, rgba(5,5,6,.5) 0 1.5px, transparent 1.5px 2.5px, rgba(255,255,255,.4) 2.5px 3.5px, transparent 3.5px 5px); }
+.key-hollow { width: 9px; height: 9px; margin: 0 2px; border-radius: 50%; border: 1.2px solid var(--wf-dot-dim); }
+.legend-scale .lg-empty { margin-right: 20px; }

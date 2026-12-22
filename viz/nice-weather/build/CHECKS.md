@@ -91,43 +91,38 @@ Notes on the rows that are not a plain pass, and on what changed the method:
 ## 3. Colors (dataviz validator)
 
 Derived in OKLCH by `palette.mjs`, then checked with the dataviz skill's
-`validate_palette.js` against the grounds of the 2026-12-19 site design: page `#ffffff`
-(light) and `#0c1517` (dark), map land `#e9ece9` / `#1b2c2f`. The score is ordinal
-(Fair → Ideal, one hue, verdigris teal), with Poor as a quiet gray.
+`validate_palette.js --mode dark` against the grounds of the Glass design (2026-12-20,
+always dark): page `#050506` and map land `#17171c`. The score is ordinal
+(Fair → Ideal, one hue, verdigris teal), with Poor as a quiet gray. Last run 2026-12-21.
 
 | Palette | Ground | Result |
 |---|---|---|
-| Score ramp, light `#5cb0a2 #2b9384 #007467 #00544b` (`--ordinal`) | land `#e9ece9` | PASS (light end 2.15:1) |
-| Score ramp, light | page `#ffffff` | PASS (2.57:1) |
-| Score ramp, dark `#297b6f #379c8d #53bcac #81dbcc` (`--ordinal`) | land `#1b2c2f` | PASS (2.87:1) |
-| Score ramp, dark | page `#0c1517` | PASS (3.66:1) |
-| Temperature `#b6522d`, rain `#4d97de` (light) | `#ffffff` | PASS (CVD ΔE 23.8, normal ΔE 27.9, both ≥ 3:1) |
-| Temperature `#da7b55`, rain `#2d78bd` (dark) | `#0c1517` | PASS (CVD ΔE 18.9, normal ΔE 27.9, both ≥ 3:1) |
-| Rain against the site accent `#0b6e86` (light) | `#ffffff` | separation PASS (normal ΔE 17.5, CVD 16.8) |
-| Rain against the site accent `#52c0d2` (dark) | `#0c1517` | separation PASS (normal ΔE 20.8, CVD 21.1) |
+| Score ramp `#297b6f #379c8d #53bcac #81dbcc` (`--ordinal`) | page `#050506` | PASS (light end 4.03:1) |
+| Score ramp | land `#17171c` | PASS (light end 3.54:1) |
+| Temperature `#da7b55`, rain `#2d78bd` | page `#050506` | PASS (CVD ΔE 18.9, normal ΔE 27.9, contrast ≥ 3:1) |
 
-What the new grounds changed: the old dark ramp (`#185f55 …`) fell to 1.94:1 against
-the new dark land, below the 2:1 floor, so the dark steps moved up in lightness. The old
-rain blue sat only ΔE 7.7 (light) / 11.2 (dark) from the new site accent, so a rain bar
-could pass for a link color; rain now differs from the accent in lightness. The accent
-itself is not a data color (links, focus ring, active nav only), so it is checked only
-for separation; as a series it would fail the chroma floor (light) and lightness band
-(dark), which does not apply here.
+"Poor" `#3b4c4f` on the land is 1.98:1: quiet by design (the list and the counts carry
+it). Land against page is 1.14:1, so coastlines are faint.
 
-Labels inside score fills follow APCA: white on all light steps except Poor
-(`#0c1517`, Lc 74); white on dark Poor, Fair and Good; `#0c1517` on dark Great and Ideal
-(Lc 58 and 75). Temperature and rain sit in separate charts with one axis each.
+Text inside score fills follows WCAG 2 AA (4.5:1): white on Poor `#3b4c4f` (9.0:1) and
+Fair `#297b6f` (5.05:1); `#050506` on Good `#379c8d` (6.11:1, white was 3.33:1), Great
+`#53bcac` (8.88:1) and Ideal `#81dbcc` (12.55:1). Temperature and rain sit in separate
+charts with one axis each.
 
-## 4. Page checks (puppeteer, 390 px and 1440 px, light and dark)
+## 4. Page checks (puppeteer, 390 px and 1440 px)
 
-`test.mjs` (in this folder), served by `python3 -m http.server` started and
-stopped in the same command. Last run: **140 of 140 passed**. Light and dark are tested by emulating `prefers-color-scheme` (the page has no theme
-switch). It checks, per viewport and scheme: the page ground color, one typeface
-(Schibsted Grotesk) on every element, no text under 14px, no all-caps labels, no console errors or warnings, no failed requests, no requests outside this
-site and Google Fonts, no sideways scroll; and month play/pause, arrow keys on the
+`test.mjs` (in this folder), run against `python3 -m http.server` from the repo root.
+Last run 2026-12-21: **94 of 94 passed**. The page is always dark (Glass design), so
+there is no light/dark loop. It checks, per viewport: the page ground (`rgb(5, 5, 6)`),
+one typeface (Hanken Grotesk) on every element, no text under 14px, no all-caps labels,
+no console errors or warnings, no failed requests, no requests outside this site and
+Google Fonts, no sideways scroll (also with the month table open), the month table as a
+labelled, focusable region; and month play/pause, arrow keys on the
 month strip, every slider, °F/°C round trip, rain-amount mode, search (keyboard),
 list click, map hover tooltip, map click, zoom buttons, region filter, a visible focus
 ring reached with Tab, and restoring month, units, range and city from a URL hash.
+The settings panel starts collapsed; the test opens it where it needs the sliders.
+On phones (640 px and below) the map sits right under the month row, before search and settings.
 
 Map alignment, at device pixel ratio 1 and 2 in a 1512 × 734 window: after the world
 view, Zoom in twice, a drag-pan, Ctrl + scroll (also asserts the zoom changed), opening
@@ -138,7 +133,7 @@ shape under its centre (`document.elementsFromPoint`). This test was added after
 where zooming moved the dots but not the land; it fails on the old code (6 of 14) and
 passes on the fix.
 
-Two-of-us mode, at both sizes and both themes: the toggle (by mouse and by keyboard),
+Two-of-us mode, at both sizes: the toggle (by mouse and by keyboard),
 traveler tabs, names, B starting as a copy of A, B's own range, the formula's
 lower-of-two note, two-part score markers in the list, the city panel's best month
 for both and per-person notes, both comfort bands in the chart, the URL hash restoring

@@ -91,7 +91,7 @@ iridescent accent used only for active states and underlines. Dark only, on purp
   the cats.
 - The globe (`js/globe.js`, three.js r128 from cdnjs with an integrity hash): land as dots from
   `viz/nice-weather/data/world.json` (Natural Earth via world-atlas) decoded by the vendored
-  `viz/nice-weather/vendor/topojson-client.min.js`, and one arc from home (Virginia) to each place the owner has travelled to (24, from his list on
+  `vendor/topojson-client.min.js` (shared with the two map pages), and one arc from home (Virginia) to each place the owner has travelled to (24, from his list on
   2026-12-20), coloured by direction. The places are listed in `js/globe.js`; add one there for a new trip. The
   canvas is fixed behind the page and fades out before the element with `data-globe-end`. Pages
   without WebGL simply show no globe.
